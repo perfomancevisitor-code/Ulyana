@@ -39,7 +39,7 @@ async function run() {
     try {
       const updates = await tg<TgUpdate[]>("getUpdates", {
         offset,
-        timeout: 50,
+        timeout: 25,
         allowed_updates: ["message", "callback_query"],
       });
       failures = 0;
@@ -50,9 +50,11 @@ async function run() {
     } catch (e) {
       failures++;
       const conflict = e instanceof TelegramError && e.code === 409;
+      const cause = (e as { cause?: { code?: string; message?: string } }).cause;
       console.error(
         `[bot] ошибка polling${conflict ? " (409: бот уже запущен в другом процессе)" : ""}:`,
-        (e as Error).message
+        (e as Error).message,
+        cause ? `(${cause.code ?? cause.message})` : ""
       );
       await sleep(Math.min(30_000, 2000 * failures));
     }
