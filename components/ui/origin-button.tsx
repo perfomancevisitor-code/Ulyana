@@ -81,6 +81,8 @@ type OriginButtonProps = ButtonHTMLAttributesForMotion & {
   children?: React.ReactNode;
   loading?: boolean;
   href?: string;
+  target?: string;
+  rel?: string;
   variant?: OriginButtonVariant;
 };
 
@@ -108,6 +110,8 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
       disabled = false,
       loading = false,
       href,
+      target,
+      rel,
       variant = "default",
       type = "button",
       onBlur,
@@ -214,7 +218,7 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
     );
 
     const Comp = (href ? MotionLink : motion.button) as typeof motion.button;
-    const linkProps = href ? ({ href } as Record<string, unknown>) : { type, disabled: isDisabled };
+    const linkProps = href ? ({ href, target, rel } as Record<string, unknown>) : { type, disabled: isDisabled };
 
     return (
       <Comp

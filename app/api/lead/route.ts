@@ -1,4 +1,7 @@
+import { after } from "next/server";
 import { insertLead } from "@/lib/db";
+import { getBotUsername } from "@/lib/telegram/api";
+import { notifyNewLead } from "@/lib/telegram/bot";
 
 export const runtime = "nodejs";
 
@@ -27,8 +30,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const id = insertLead(clean);
-    return Response.json({ ok: true, id });
+    const { id, token } = insertLead(clean);
+    // Уведомление админам уходит после ответа клиенту, сбой Telegram не ломает отправку анкеты.
+    after(() => notifyNewLead(id).catch((e) => console.error("[lead] notify:", e)));
+    const bot = await Promise.race([getBotUsername(), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+    // Ссылка привязки: клиент жмёт Start, и Ульяна видит его аккаунт Telegram.
+    return Response.json({ ok: true, id, telegramUrl: bot ? `https://t.me/${bot}?start=l_${token}` : null });
   } catch (e) {
     console.error("[lead] db error", e);
     return Response.json({ ok: false, error: "db_error" }, { status: 500 });

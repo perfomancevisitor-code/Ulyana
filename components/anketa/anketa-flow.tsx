@@ -99,6 +99,7 @@ export function AnketaFlow() {
   const [shake, setShake] = useState(0);
   const [phase, setPhase] = useState<Phase>("asking");
   const [sendError, setSendError] = useState(false);
+  const [telegramUrl, setTelegramUrl] = useState<string | null>(null);
 
   const locked = useRef(false);
   const inputRef = useRef<HTMLDivElement>(null);
@@ -166,6 +167,8 @@ export function AnketaFlow() {
         body: JSON.stringify({ answers }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      const json = (await res.json()) as { telegramUrl?: string | null };
+      setTelegramUrl(json.telegramUrl ?? null);
       setPhase("done");
     } catch {
       setPhase("review");
@@ -178,6 +181,7 @@ export function AnketaFlow() {
     setValue("");
     setError(null);
     setSendError(false);
+    setTelegramUrl(null);
     setDir(-1);
     setIndex(0);
     setPhase("asking");
@@ -365,7 +369,25 @@ export function AnketaFlow() {
                 Анкета у Ульяны. Она изучит ситуацию и свяжется с вами {channelPhrase(answers.channel)} в течение
                 рабочего дня.
               </p>
-              <OriginButton href="/" variant="dark" className="mt-9">
+              {telegramUrl && (
+                <div className="mt-8 w-full rounded-2xl bg-white/85 p-5 text-left shadow-[0_24px_50px_-30px_rgba(22,58,158,0.6)] backdrop-blur">
+                  <p className="text-[16px] font-semibold tracking-[-0.01em] text-ink">Получить ответ в Telegram</p>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">
+                    Нажмите кнопку и «Start» в боте. Ульяна увидит ваш аккаунт и напишет вам первой.
+                  </p>
+                  <OriginButton
+                    href={telegramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="primary"
+                    className="mt-4 w-full"
+                  >
+                    Открыть Telegram
+                    <ArrowRight size={16} weight="bold" />
+                  </OriginButton>
+                </div>
+              )}
+              <OriginButton href="/" variant={telegramUrl ? "default" : "dark"} className="mt-6">
                 Вернуться на сайт
               </OriginButton>
             </motion.div>

@@ -42,3 +42,5 @@ next-env.d.ts
 
 # локальная база заявок
 /data/
+!.env.example
+/.next-test/
