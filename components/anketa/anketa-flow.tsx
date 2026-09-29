@@ -275,6 +275,8 @@ export function AnketaFlow() {
               >
                 <PromptInput
                   ref={inputRef}
+                  className="mx-auto"
+                  centered
                   value={value}
                   onChange={(v) => {
                     setValue(v);
