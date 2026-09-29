@@ -11,8 +11,7 @@ export const brand = {
 };
 
 export const images = {
-  portrait:
-    "https://images.unsplash.com/photo-1762341124796-530c0085f7d8?auto=format&fit=crop&w=1200&q=80",
+  portrait: "/ulyana.jpg",
   columns:
     "https://images.unsplash.com/photo-1780445333332-3abb7dde9ad1?auto=format&fit=crop&w=1200&q=80",
   signing:

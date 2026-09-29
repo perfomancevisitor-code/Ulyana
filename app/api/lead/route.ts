@@ -1,7 +1,9 @@
-// Приём анкеты. Сейчас заявка только пишется в лог сервера.
-// Следующий шаг: отправка в Telegram-бот или на почту (нужны токен/адрес).
+import { insertLead } from "@/lib/db";
+
+export const runtime = "nodejs";
 
 const MAX_LEN = 2000;
+const FIELDS = ["name", "topic", "situation", "amount", "urgency", "phone", "channel"] as const;
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -16,15 +18,19 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "no_answers" }, { status: 400 });
   }
 
-  const clean: Record<string, string> = {};
-  for (const [k, v] of Object.entries(answers)) {
-    if (typeof v === "string") clean[k.slice(0, 40)] = v.slice(0, MAX_LEN);
-  }
+  const clean = Object.fromEntries(
+    FIELDS.map((k) => [k, typeof answers[k] === "string" ? (answers[k] as string).trim().slice(0, MAX_LEN) : ""])
+  ) as Record<(typeof FIELDS)[number], string>;
 
-  if (!clean.name || !clean.phone) {
+  if (!clean.name || clean.phone.replace(/\D/g, "").length < 10) {
     return Response.json({ ok: false, error: "missing_fields" }, { status: 422 });
   }
 
-  console.log("[lead]", new Date().toISOString(), clean);
-  return Response.json({ ok: true });
+  try {
+    const id = insertLead(clean);
+    return Response.json({ ok: true, id });
+  } catch (e) {
+    console.error("[lead] db error", e);
+    return Response.json({ ok: false, error: "db_error" }, { status: 500 });
+  }
 }

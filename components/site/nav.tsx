@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { List, X } from "@phosphor-icons/react";
 import { useState } from "react";
+import { OriginButton } from "@/components/ui/origin-button";
 import { nav } from "@/lib/content";
 import { Logo } from "./logo";
 
@@ -28,12 +28,9 @@ export function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/anketa"
-            className="hidden h-11 items-center rounded-xl bg-ink px-5 text-[15px] font-medium tracking-[-0.01em] text-white transition-[background-color,transform] duration-300 hover:bg-cobalt active:scale-[0.98] sm:inline-flex"
-          >
+          <OriginButton href="/anketa" variant="dark" className="hidden h-11 px-5 sm:inline-flex">
             Заполнить анкету
-          </Link>
+          </OriginButton>
           <button
             type="button"
             className="grid size-11 place-items-center rounded-xl border border-line bg-white text-ink md:hidden"
@@ -67,12 +64,9 @@ export function Nav() {
                   {item.label}
                 </a>
               ))}
-              <Link
-                href="/anketa"
-                className="mt-2 inline-flex h-12 items-center justify-center rounded-xl bg-cobalt text-[15px] font-medium text-white"
-              >
+              <OriginButton href="/anketa" variant="primary" className="mt-2 w-full">
                 Заполнить анкету
-              </Link>
+              </OriginButton>
             </div>
           </motion.nav>
         )}

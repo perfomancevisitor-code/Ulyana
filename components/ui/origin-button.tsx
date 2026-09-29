@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import Link from "next/link";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -65,9 +66,38 @@ function hasTextContent(node: React.ReactNode): boolean {
   return false;
 }
 
+// Ссылка с той же анимацией заливки (кнопка внутри <a> невалидна).
+const MotionLink = motion.create(Link);
+
+/*
+  Доработки под сайт:
+  - href: рендерит <a> (next/link) вместо <button>;
+  - variant: "default" белая, "primary" кобальтовая, "dark" чёрная.
+    Заливка при наведении: default и primary -> чёрная, dark -> кобальтовая.
+*/
+type OriginButtonVariant = "default" | "primary" | "dark";
+
 type OriginButtonProps = ButtonHTMLAttributesForMotion & {
   children?: React.ReactNode;
   loading?: boolean;
+  href?: string;
+  variant?: OriginButtonVariant;
+};
+
+const variantClass: Record<OriginButtonVariant, string> = {
+  default: "",
+  primary: "border-transparent bg-cobalt text-white",
+  dark: "border-transparent bg-ink text-white",
+};
+const variantFillText: Record<OriginButtonVariant, string> = {
+  default: "text-background dark:text-neutral-950",
+  primary: "text-white",
+  dark: "text-white",
+};
+const variantFillBg: Record<OriginButtonVariant, string> = {
+  default: "bg-foreground dark:bg-neutral-50",
+  primary: "bg-ink",
+  dark: "bg-cobalt",
 };
 
 const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
@@ -77,6 +107,8 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
       className,
       disabled = false,
       loading = false,
+      href,
+      variant = "default",
       type = "button",
       onBlur,
       onClick,
@@ -181,9 +213,13 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
       [ref]
     );
 
+    const Comp = (href ? MotionLink : motion.button) as typeof motion.button;
+    const linkProps = href ? ({ href } as Record<string, unknown>) : { type, disabled: isDisabled };
+
     return (
-      <motion.button
+      <Comp
         {...props}
+        {...linkProps}
         aria-busy={loading || undefined}
         className={cn(
           componentThemeClassName,
@@ -193,11 +229,11 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
           "transition-[color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           "disabled:pointer-events-none disabled:opacity-50",
-          showFill && "text-background dark:text-neutral-950",
+          variantClass[variant],
+          showFill && variantFillText[variant],
           className
         )}
         data-pressed={isPressed ? "true" : "false"}
-        disabled={isDisabled}
         onBlur={(event) => {
           onBlur?.(event);
           setIsPressed(false);
@@ -275,13 +311,15 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
           setIsPressed(false);
         }}
         ref={setMergedRef}
-        type={type}
         whileTap={isDisabled ? undefined : { scale: 0.985 }}
       >
         <motion.span
           animate={{ scale: showFill && coverSize > 0 ? 1 : 0 }}
           aria-hidden
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground dark:bg-neutral-50"
+          className={cn(
+            "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full",
+            variantFillBg[variant]
+          )}
           initial={false}
           style={{
             height: coverSize,
@@ -294,11 +332,11 @@ const OriginButton = React.forwardRef<HTMLButtonElement, OriginButtonProps>(
         <span className="relative z-10 inline-flex items-center justify-center gap-2">
           {children}
         </span>
-      </motion.button>
+      </Comp>
     );
   }
 );
 OriginButton.displayName = "OriginButton";
 
 export { OriginButton };
-export type { OriginButtonProps };
+export type { OriginButtonProps, OriginButtonVariant };

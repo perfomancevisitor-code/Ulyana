@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useRef } from "react";
+import { OriginButton } from "@/components/ui/origin-button";
 import { images } from "@/lib/content";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -38,19 +38,15 @@ export function Hero() {
             Банкротство граждан и компаний, иски, ходатайства и защита в арбитраже. Первичный разбор ситуации бесплатно.
           </motion.p>
           <motion.div {...item(3)} className="mt-9 flex flex-wrap gap-3">
-            <Link
+            <OriginButton
               href="/anketa"
-              className="group inline-flex h-12 items-center gap-2 rounded-xl bg-cobalt px-7 text-[15px] font-medium tracking-[-0.01em] text-white shadow-[0_14px_30px_-16px_rgba(31,79,216,0.7)] transition-[background-color,transform] duration-300 hover:bg-cobalt-deep active:scale-[0.98]"
+              variant="primary"
+              className="shadow-[0_14px_30px_-16px_rgba(31,79,216,0.7)]"
             >
               Заполнить анкету
-              <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-0.5" />
-            </Link>
-            <a
-              href="#cases"
-              className="inline-flex h-12 items-center rounded-xl border border-line bg-white px-7 text-[15px] font-medium tracking-[-0.01em] text-ink transition-colors duration-300 hover:border-ink/20 active:scale-[0.98]"
-            >
-              Смотреть кейсы
-            </a>
+              <ArrowRight size={16} weight="bold" />
+            </OriginButton>
+            <OriginButton href="#cases">Смотреть кейсы</OriginButton>
           </motion.div>
         </div>
 
