@@ -5,23 +5,20 @@ import {
   countLeads,
   createInvite,
   getAdmin,
-  getLatestLeadByTgId,
   getLead,
   leadStats,
-  linkLeadTelegram,
   listAdmins,
   listLeads,
+  markNotified,
+  pendingNotifications,
+  redeemInvite,
   removeAdmin,
   setAdminNotify,
   setLeadStatus,
-  redeemInvite,
-  type Admin,
-  type Lead,
   type LeadStatus,
 } from "@/lib/db";
 import {
   answerCallback,
-  copyMessage,
   editOrSend,
   getBotUsername,
   sendMessage,
@@ -47,7 +44,6 @@ import {
   settingsKeyboard,
   settingsText,
   statsText,
-  tgLink,
   type Filter,
 } from "./format";
 
@@ -77,36 +73,39 @@ async function showMenu(chatId: number, messageId?: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Уведомления, которые вызывает сайт
+// Уведомления о новых заявках
 
-/** Новая заявка с сайта уходит всем админам с включёнными уведомлениями. */
-export async function notifyNewLead(leadId: number) {
-  const lead = getLead(leadId);
-  if (!lead) return;
-  const admins = listAdmins().filter((a) => a.notify);
-  if (!admins.length) log(`заявка №${leadId}: пока нет администраторов, отправлять некому`);
-  for (const a of admins) {
-    try {
-      await sendMessage(a.tg_id, `🔔 <b>Новая заявка</b>\n\n${leadCard(lead)}`, leadKeyboard(lead));
-    } catch (e) {
-      log(`не удалось отправить заявку №${leadId} админу ${a.tg_id}:`, (e as Error).message);
+/**
+ * Доставляет заявкам недостающие уведомления. Вызывается сразу после отправки анкеты
+ * и по таймеру, поэтому заявка не потеряется, даже если Telegram был недоступен
+ * или администратор нажал Start уже после заявки.
+ */
+let sweeping = false;
+export async function deliverPending() {
+  if (sweeping) return;
+  sweeping = true;
+  try {
+    for (const { lead_id, tg_id } of pendingNotifications()) {
+      const lead = getLead(lead_id);
+      if (!lead) continue;
+      try {
+        await sendMessage(
+          tg_id,
+          `🎉 <b>Поздравляем, у вас новая заявка!</b>\n\n${leadCard(lead)}`,
+          leadKeyboard(lead)
+        );
+        markNotified(lead_id, tg_id);
+        log(`заявка №${lead_id} доставлена админу ${tg_id}`);
+      } catch (e) {
+        const msg = (e as Error).message;
+        // Админ заблокировал бота или удалил чат: повторять бессмысленно.
+        if (/blocked|deactivated|chat not found/i.test(msg)) markNotified(lead_id, tg_id);
+        log(`заявка №${lead_id}: не доставлена админу ${tg_id} (${msg}), повторю позже`);
+        break; // сеть или Telegram недоступны, дождёмся следующего прохода
+      }
     }
-  }
-}
-
-async function notifyLinked(lead: Lead) {
-  const link = tgLink(lead);
-  const who = lead.tg_username ? `@${esc(lead.tg_username)}` : esc(lead.tg_name ?? "клиент");
-  const kb: Keyboard = [
-    ...(link ? [[{ text: "✉️ Написать в Telegram", url: link }]] : []),
-    [{ text: `📄 Заявка №${lead.id}`, callback_data: `c:${lead.id}` }],
-  ];
-  for (const a of listAdmins().filter((x) => x.notify)) {
-    await sendMessage(
-      a.tg_id,
-      `✈️ <b>Клиент подтвердил Telegram</b>\nЗаявка №${lead.id} · ${esc(lead.name)} · ${who}\n\nМожно писать ему в личку.`,
-      kb
-    ).catch((e) => log("notifyLinked:", (e as Error).message));
+  } finally {
+    sweeping = false;
   }
 }
 
@@ -118,22 +117,7 @@ async function onStart(msg: TgMessage, payload: string) {
   const chatId = msg.chat.id;
   const name = displayName(from);
 
-  // 1) Клиент пришёл с сайта по ссылке привязки заявки.
-  if (payload.startsWith("l_")) {
-    const lead = linkLeadTelegram(payload.slice(2), { id: from.id, username: from.username, name });
-    if (!lead) {
-      await sendMessage(chatId, "Эта ссылка устарела. Заполните анкету на сайте ещё раз, и я передам заявку Ульяне.");
-      return;
-    }
-    await sendMessage(
-      chatId,
-      `Здравствуйте, ${esc(lead.name)}! Заявка №${lead.id} принята.\n\nУльяна изучит ситуацию и напишет вам здесь, в Telegram, в течение рабочего дня. Если хотите что-то добавить, просто ответьте на это сообщение, я передам.`
-    );
-    await notifyLinked(lead);
-    return;
-  }
-
-  // 2) Одноразовое приглашение нового администратора.
+  // 1) Одноразовое приглашение нового администратора.
   if (payload.startsWith("inv_")) {
     if (getAdmin(from.id)) {
       await showMenu(chatId);
@@ -141,7 +125,7 @@ async function onStart(msg: TgMessage, payload: string) {
     }
     if (redeemInvite(payload.slice(4), from.id)) {
       addAdmin({ tg_id: from.id, username: from.username, name, role: "admin" });
-      await sendMessage(chatId, "Готово, вы добавлены как администратор. Заявки будут приходить сюда.");
+      await sendMessage(chatId, "Готово, вы добавлены как администратор. Новые заявки будут приходить сюда.");
       await showMenu(chatId);
     } else {
       await sendMessage(chatId, "Приглашение уже использовано или недействительно.");
@@ -149,29 +133,27 @@ async function onStart(msg: TgMessage, payload: string) {
     return;
   }
 
-  // 3) Первый нажавший Start становится владельцем.
+  // 2) Первый нажавший Start становится владельцем.
   if (countAdmins() === 0) {
     const owner = claimOwner({ tg_id: from.id, username: from.username, name });
     if (owner) {
       log(`владелец: ${name} (${from.id})`);
       await sendMessage(
         chatId,
-        `👑 <b>${esc(name)}, вы назначены владельцем бота.</b>\n\nСюда будут приходить все заявки с сайта. Под каждой заявкой есть кнопка, чтобы сразу написать клиенту в личку.\n\nЧужие люди доступа не получат: остальных администраторов вы добавляете сами через «Настройки → Администраторы».`
+        `👑 <b>${esc(name)}, вы назначены владельцем бота.</b>\n\nСюда будут приходить все заявки с сайта, а под каждой будет кнопка, чтобы сразу написать клиенту в Telegram.\n\nОстальных администраторов вы добавляете сами: «Настройки → Администраторы».`
       );
       await showMenu(chatId);
+      void deliverPending(); // заявки, пришедшие до первого Start
       return;
     }
   }
 
-  // 4) Обычный вход администратора или посторонний.
+  // 3) Обычный вход администратора или посторонний.
   if (getAdmin(from.id)) {
     await showMenu(chatId);
     return;
   }
-  await sendMessage(
-    chatId,
-    "Здравствуйте! Это бот приёма заявок юриста Ульяны. Оставить заявку можно на сайте: после отправки анкеты появится кнопка для связи здесь."
-  );
+  await sendMessage(chatId, "Это служебный бот приёма заявок юриста Ульяны. Оставить заявку можно на сайте.");
 }
 
 async function onMessage(msg: TgMessage) {
@@ -184,43 +166,18 @@ async function onMessage(msg: TgMessage) {
     return;
   }
 
-  const admin = getAdmin(from.id);
-  if (admin) {
-    if (text.startsWith("/leads")) {
-      const { text: t, kb } = listScreen("a", 0);
-      await sendMessage(msg.chat.id, t, kb);
-    } else if (text.startsWith("/stats")) {
-      await sendMessage(msg.chat.id, statsText(leadStats()), [[{ text: "🏠 Меню", callback_data: "m" }]]);
-    } else {
-      await showMenu(msg.chat.id);
-    }
+  if (!getAdmin(from.id)) {
+    await sendMessage(msg.chat.id, "Это служебный бот приёма заявок юриста Ульяны. Оставить заявку можно на сайте.");
     return;
   }
-
-  // Сообщение от клиента: пересылаем админам.
-  const lead = getLatestLeadByTgId(from.id);
-  if (!lead) {
-    await sendMessage(msg.chat.id, "Чтобы оставить заявку, заполните анкету на сайте. Я сразу передам её Ульяне.");
-    return;
+  if (text.startsWith("/leads")) {
+    const { text: t, kb } = listScreen("a", 0);
+    await sendMessage(msg.chat.id, t, kb);
+  } else if (text.startsWith("/stats")) {
+    await sendMessage(msg.chat.id, statsText(leadStats()), [[{ text: "🏠 Меню", callback_data: "m" }]]);
+  } else {
+    await showMenu(msg.chat.id);
   }
-  const link = tgLink(lead);
-  const kb: Keyboard = [
-    ...(link ? [[{ text: "✉️ Ответить в Telegram", url: link }]] : []),
-    [{ text: `📄 Заявка №${lead.id}`, callback_data: `c:${lead.id}` }],
-  ];
-  for (const a of listAdmins().filter((x) => x.notify)) {
-    const head = `💬 <b>Сообщение от ${esc(lead.name)}</b>${from.username ? ` (@${esc(from.username)})` : ""}, заявка №${lead.id}`;
-    try {
-      if (text) await sendMessage(a.tg_id, `${head}\n<blockquote>${esc(text)}</blockquote>`, kb);
-      else {
-        await sendMessage(a.tg_id, head, kb);
-        await copyMessage(a.tg_id, msg.chat.id, msg.message_id);
-      }
-    } catch (e) {
-      log("relay:", (e as Error).message);
-    }
-  }
-  await sendMessage(msg.chat.id, "Передал Ульяне ✅");
 }
 
 // ---------------------------------------------------------------------------
@@ -339,5 +296,3 @@ export async function handleUpdate(u: TgUpdate) {
     log("ошибка обработки апдейта", u.update_id, (e as Error).message);
   }
 }
-
-export type { Admin };

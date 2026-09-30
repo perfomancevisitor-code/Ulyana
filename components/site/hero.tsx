@@ -6,7 +6,6 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { useRef } from "react";
 import { OriginButton } from "@/components/ui/origin-button";
 import { images } from "@/lib/content";
-import { Hero3D } from "./hero-3d";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -23,8 +22,7 @@ export function Hero() {
   });
 
   return (
-    <section ref={ref} className="relative isolate overflow-hidden">
-      <Hero3D />
+    <section ref={ref} className="relative overflow-hidden">
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-10 md:px-8 md:pb-24 md:pt-16 lg:min-h-[calc(100dvh-68px)] lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:py-12">
         <div className="flex flex-col items-start">
           <motion.p {...item(0)} className="text-[13px] font-medium uppercase tracking-[0.08em] text-cobalt">

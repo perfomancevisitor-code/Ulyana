@@ -65,8 +65,24 @@ export async function tg<T = unknown>(
 
 const markup = (kb?: Keyboard) => (kb ? { reply_markup: { inline_keyboard: kb } } : {});
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Сеть до Telegram бывает нестабильной: повторяем при сетевых ошибках, 429 и 5xx. */
+export async function tgRetry<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+  const delays = [600, 1800, 4000, 8000];
+  for (let i = 0; ; i++) {
+    try {
+      return await tg<T>(method, params);
+    } catch (e) {
+      const retriable = !(e instanceof TelegramError) || e.code === 429 || e.code >= 500;
+      if (!retriable || i >= delays.length) throw e;
+      await sleep(delays[i]);
+    }
+  }
+}
+
 export const sendMessage = (chatId: number, text: string, kb?: Keyboard) =>
-  tg<TgMessage>("sendMessage", {
+  tgRetry<TgMessage>("sendMessage", {
     chat_id: chatId,
     text,
     parse_mode: "HTML",
@@ -78,7 +94,7 @@ export const sendMessage = (chatId: number, text: string, kb?: Keyboard) =>
 export async function editOrSend(chatId: number, messageId: number | undefined, text: string, kb?: Keyboard) {
   if (messageId) {
     try {
-      await tg("editMessageText", {
+      await tgRetry("editMessageText", {
         chat_id: chatId,
         message_id: messageId,
         text,
@@ -95,10 +111,7 @@ export async function editOrSend(chatId: number, messageId: number | undefined, 
 }
 
 export const answerCallback = (id: string, text?: string, alert = false) =>
-  tg("answerCallbackQuery", { callback_query_id: id, text, show_alert: alert }).catch(() => undefined);
-
-export const copyMessage = (toChat: number, fromChat: number, messageId: number) =>
-  tg("copyMessage", { chat_id: toChat, from_chat_id: fromChat, message_id: messageId });
+  tgRetry("answerCallbackQuery", { callback_query_id: id, text, show_alert: alert }).catch(() => undefined);
 
 // Имя бота нужно сайту для ссылки t.me/<bot>?start=... Кэшируем на время жизни процесса.
 const g = globalThis as unknown as { __tgBotName?: Promise<string | null> };

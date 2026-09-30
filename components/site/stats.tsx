@@ -3,7 +3,7 @@ import { Reveal } from "./reveal";
 
 export function Stats() {
   return (
-    <section className="border-y border-line bg-white">
+    <section className="border-y border-line bg-white/60 backdrop-blur-md">
       <div className="mx-auto grid max-w-7xl grid-cols-2 px-4 md:px-8 lg:grid-cols-4">
         {stats.map((s, i) => (
           <Reveal

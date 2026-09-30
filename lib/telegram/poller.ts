@@ -1,5 +1,5 @@
 import { TelegramError, hasBot, tg, type TgUpdate } from "./api";
-import { handleUpdate } from "./bot";
+import { deliverPending, handleUpdate } from "./bot";
 
 // Long polling: бот сам забирает апдейты у Telegram, публичный адрес и HTTPS не нужны.
 // Работает внутри процесса Next (см. instrumentation.ts), поэтому сайту нужен обычный
@@ -12,6 +12,8 @@ export function startTelegramBot() {
   if (g.__tgPolling || !hasBot()) return;
   g.__tgPolling = true;
   void run();
+  // Фоновая досылка заявок: подстраховка на случай сбоя сети или заявки до первого Start.
+  setInterval(() => void deliverPending().catch(() => undefined), 10_000);
 }
 
 async function run() {

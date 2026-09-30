@@ -4,7 +4,7 @@ import { Reveal } from "./reveal";
 
 export function About() {
   return (
-    <section className="bg-surface py-20 md:py-28">
+    <section className="bg-white/45 py-20 backdrop-blur-sm md:py-28">
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 md:px-8 lg:grid-cols-2 lg:gap-20">
         <Reveal className="relative aspect-square overflow-hidden rounded-[20px] bg-line">
           <Image

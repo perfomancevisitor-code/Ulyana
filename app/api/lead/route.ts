@@ -1,12 +1,12 @@
 import { after } from "next/server";
 import { insertLead } from "@/lib/db";
-import { getBotUsername } from "@/lib/telegram/api";
-import { notifyNewLead } from "@/lib/telegram/bot";
+import { TELEGRAM_RE } from "@/lib/anketa";
+import { deliverPending } from "@/lib/telegram/bot";
 
 export const runtime = "nodejs";
 
 const MAX_LEN = 2000;
-const FIELDS = ["name", "topic", "situation", "amount", "urgency", "phone", "channel"] as const;
+const FIELDS = ["name", "topic", "situation", "amount", "urgency", "telegram"] as const;
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -25,17 +25,16 @@ export async function POST(request: Request) {
     FIELDS.map((k) => [k, typeof answers[k] === "string" ? (answers[k] as string).trim().slice(0, MAX_LEN) : ""])
   ) as Record<(typeof FIELDS)[number], string>;
 
-  if (!clean.name || clean.phone.replace(/\D/g, "").length < 10) {
-    return Response.json({ ok: false, error: "missing_fields" }, { status: 422 });
+  if (!clean.name || !TELEGRAM_RE.test(clean.telegram)) {
+    return Response.json({ ok: false, error: "invalid_fields" }, { status: 422 });
   }
 
   try {
-    const { id, token } = insertLead(clean);
-    // Уведомление админам уходит после ответа клиенту, сбой Telegram не ломает отправку анкеты.
-    after(() => notifyNewLead(id).catch((e) => console.error("[lead] notify:", e)));
-    const bot = await Promise.race([getBotUsername(), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
-    // Ссылка привязки: клиент жмёт Start, и Ульяна видит его аккаунт Telegram.
-    return Response.json({ ok: true, id, telegramUrl: bot ? `https://t.me/${bot}?start=l_${token}` : null });
+    const id = insertLead(clean);
+    // Уведомление админам уходит после ответа клиенту; если Telegram недоступен,
+    // заявку досылает фоновый цикл бота. Клиент про бота ничего не знает.
+    after(() => deliverPending().catch((e) => console.error("[lead] deliver:", e)));
+    return Response.json({ ok: true, id });
   } catch (e) {
     console.error("[lead] db error", e);
     return Response.json({ ok: false, error: "db_error" }, { status: 500 });

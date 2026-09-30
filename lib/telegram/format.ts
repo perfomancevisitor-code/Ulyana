@@ -28,14 +28,9 @@ export function formatDate(iso: string): string {
   return day === today ? `сегодня, ${time}` : `${fmt({ day: "numeric", month: "long" })}, ${time}`;
 }
 
-const digits = (s: string) => s.replace(/\D/g, "");
-
 /** Ссылка, по которой админ откроет личку с клиентом. */
-export function tgLink(lead: Pick<Lead, "tg_id" | "tg_username">): string | undefined {
-  if (lead.tg_username) return `https://t.me/${lead.tg_username}`;
-  if (lead.tg_id) return `tg://user?id=${lead.tg_id}`;
-  return undefined;
-}
+export const tgLink = (lead: Pick<Lead, "tg_username">): string | undefined =>
+  lead.tg_username ? `https://t.me/${lead.tg_username}` : undefined;
 
 export function leadCard(lead: Lead): string {
   const s = STATUS[lead.status];
@@ -44,30 +39,22 @@ export function leadCard(lead: Lead): string {
     `<i>${esc(formatDate(lead.created_at))}</i>`,
     "",
     `👤 <b>${esc(lead.name)}</b>`,
-    `📞 ${esc(lead.phone)}${lead.channel ? `  ·  ответить: ${esc(lead.channel)}` : ""}`,
   ];
+  if (lead.tg_username) {
+    lines.push(`✈️ Telegram: <a href="https://t.me/${esc(lead.tg_username)}">@${esc(lead.tg_username)}</a>`);
+  }
+  if (lead.phone) lines.push(`📞 ${esc(lead.phone)}`); // старые заявки с телефоном
   if (lead.topic) lines.push(`📌 ${esc(lead.topic)}`);
   const meta = [lead.amount && `💰 ${esc(lead.amount)}`, lead.urgency && `⏱ ${esc(lead.urgency)}`].filter(Boolean);
   if (meta.length) lines.push(meta.join("   "));
   if (lead.situation) lines.push("", `<blockquote>${esc(lead.situation)}</blockquote>`);
-  lines.push("");
-  if (lead.tg_id) {
-    const label = lead.tg_username ? `@${esc(lead.tg_username)}` : esc(lead.tg_name ?? "профиль");
-    lines.push(`✈️ Telegram: <a href="tg://user?id=${lead.tg_id}">${label}</a>`);
-  } else {
-    lines.push(`✈️ Telegram: клиент ещё не нажал Start в боте`);
-  }
   return lines.join("\n");
 }
 
 export function leadKeyboard(lead: Lead): Keyboard {
   const kb: Keyboard = [];
-  const contact: Keyboard[number] = [];
   const link = tgLink(lead);
-  if (link) contact.push({ text: "✉️ Написать в Telegram", url: link });
-  else contact.push({ text: "✈️ Найти по номеру", url: `https://t.me/+${digits(lead.phone)}` });
-  if (lead.channel === "WhatsApp") contact.push({ text: "💬 WhatsApp", url: `https://wa.me/${digits(lead.phone)}` });
-  kb.push(contact);
+  if (link) kb.push([{ text: "✉️ Написать в Telegram", url: link }]);
 
   const statusRow = (Object.keys(STATUS) as LeadStatus[])
     .filter((k) => k !== lead.status)
@@ -146,11 +133,9 @@ export function statsText(s: {
   total: number;
   day: number;
   week: number;
-  linked: number;
   byStatus: Partial<Record<LeadStatus, number>>;
   topics: { topic: string; n: number }[];
 }): string {
-  const pct = s.total ? Math.round((s.linked / s.total) * 100) : 0;
   const lines = [
     "<b>📊 Статистика</b>",
     "",
@@ -159,8 +144,6 @@ export function statsText(s: {
     `Всего: <b>${s.total}</b>`,
     "",
     ...(Object.keys(STATUS) as LeadStatus[]).map((k) => `${STATUS[k].icon} ${STATUS[k].label}: ${s.byStatus[k] ?? 0}`),
-    "",
-    `✈️ Подтвердили Telegram: ${s.linked} (${pct}%)`,
   ];
   if (s.topics.length) {
     lines.push("", "<b>Частые темы</b>");

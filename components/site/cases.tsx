@@ -3,7 +3,7 @@ import { Reveal } from "./reveal";
 
 export function Cases() {
   return (
-    <section id="cases" className="scroll-mt-20 bg-white py-20 md:py-28">
+    <section id="cases" className="scroll-mt-20 bg-white/70 py-20 backdrop-blur-md md:py-28">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <Reveal>
           <h2 className="max-w-[18ch] text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink">

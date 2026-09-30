@@ -9,25 +9,28 @@ import { DatabaseSync } from "node:sqlite";
 
 export type LeadStatus = "new" | "work" | "done" | "spam";
 
+/** Данные анкеты. Контакт клиента: Telegram-ник вида @username. */
 export type LeadInput = {
   name: string;
   topic: string;
   situation: string;
   amount: string;
   urgency: string;
-  phone: string;
-  channel: string;
+  telegram: string;
 };
 
-export type Lead = LeadInput & {
+export type Lead = {
   id: number;
   created_at: string;
+  name: string;
+  topic: string;
+  situation: string;
+  amount: string;
+  urgency: string;
   status: LeadStatus;
-  token: string;
-  tg_id: number | null;
-  tg_username: string | null;
-  tg_name: string | null;
-  tg_linked_at: string | null;
+  tg_username: string | null; // ник клиента без @
+  phone: string; // устаревшее поле (старые заявки), сейчас пустое
+  channel: string; // устаревшее поле
 };
 
 export type Admin = {
@@ -41,6 +44,7 @@ export type Admin = {
 
 const globalForDb = globalThis as unknown as { __ulyanaDb?: DatabaseSync };
 
+// Колонки, которых может не быть в старой базе.
 const LEAD_COLUMNS: Record<string, string> = {
   token: "TEXT",
   tg_id: "INTEGER",
@@ -64,7 +68,7 @@ function open(): DatabaseSync {
       situation  TEXT    NOT NULL DEFAULT '',
       amount     TEXT    NOT NULL DEFAULT '',
       urgency    TEXT    NOT NULL DEFAULT '',
-      phone      TEXT    NOT NULL,
+      phone      TEXT    NOT NULL DEFAULT '',
       channel    TEXT    NOT NULL DEFAULT '',
       status     TEXT    NOT NULL DEFAULT 'new'
     );
@@ -85,20 +89,20 @@ function open(): DatabaseSync {
       created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
       used_by    INTEGER
     );
+
+    -- Какие заявки уже доставлены какому админу. По этой таблице бот досылает пропущенное.
+    CREATE TABLE IF NOT EXISTS notified (
+      lead_id INTEGER NOT NULL,
+      tg_id   INTEGER NOT NULL,
+      PRIMARY KEY (lead_id, tg_id)
+    );
   `);
 
-  // Мягкая миграция: добавляем колонки, которых ещё нет в старой базе.
   const existing = new Set(
     (db.prepare("PRAGMA table_info(leads)").all() as { name: string }[]).map((c) => c.name)
   );
   for (const [col, type] of Object.entries(LEAD_COLUMNS)) {
     if (!existing.has(col)) db.exec(`ALTER TABLE leads ADD COLUMN ${col} ${type}`);
-  }
-  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS leads_token ON leads (token)");
-  // Старым заявкам без токена выдаём токен, чтобы их тоже можно было привязать.
-  const missing = db.prepare("SELECT id FROM leads WHERE token IS NULL").all() as { id: number }[];
-  for (const { id } of missing) {
-    db.prepare("UPDATE leads SET token = ? WHERE id = ?").run(newToken(), id);
   }
   return db;
 }
@@ -108,34 +112,31 @@ export function getDb(): DatabaseSync {
   return (globalForDb.__ulyanaDb ??= open());
 }
 
-const newToken = () => randomBytes(9).toString("base64url");
-
 // ---------------------------------------------------------------------------
 // Заявки
 
-export function insertLead(input: LeadInput): { id: number; token: string } {
-  const token = newToken();
+const COLS = "id, created_at, name, topic, situation, amount, urgency, status, tg_username, phone, channel";
+
+export function insertLead(input: LeadInput): number {
   const result = getDb()
     .prepare(
-      `INSERT INTO leads (name, topic, situation, amount, urgency, phone, channel, token)
-       VALUES (:name, :topic, :situation, :amount, :urgency, :phone, :channel, :token)`
+      `INSERT INTO leads (name, topic, situation, amount, urgency, phone, tg_username, channel, token)
+       VALUES (:name, :topic, :situation, :amount, :urgency, '', :tg, 'Telegram', :token)`
     )
-    .run({ ...input, token });
-  return { id: Number(result.lastInsertRowid), token };
+    .run({
+      name: input.name,
+      topic: input.topic,
+      situation: input.situation,
+      amount: input.amount,
+      urgency: input.urgency,
+      tg: input.telegram.replace(/^@/, ""),
+      token: randomBytes(9).toString("base64url"),
+    });
+  return Number(result.lastInsertRowid);
 }
 
 export function getLead(id: number): Lead | undefined {
-  return getDb().prepare("SELECT * FROM leads WHERE id = ?").get(id) as unknown as Lead | undefined;
-}
-
-export function getLeadByToken(token: string): Lead | undefined {
-  return getDb().prepare("SELECT * FROM leads WHERE token = ?").get(token) as unknown as Lead | undefined;
-}
-
-export function getLatestLeadByTgId(tgId: number): Lead | undefined {
-  return getDb()
-    .prepare("SELECT * FROM leads WHERE tg_id = ? ORDER BY id DESC LIMIT 1")
-    .get(tgId) as unknown as Lead | undefined;
+  return getDb().prepare(`SELECT ${COLS} FROM leads WHERE id = ?`).get(id) as unknown as Lead | undefined;
 }
 
 export function listLeads(opts: { status?: LeadStatus; limit?: number; offset?: number } = {}): Lead[] {
@@ -143,7 +144,7 @@ export function listLeads(opts: { status?: LeadStatus; limit?: number; offset?: 
   const where = status ? "WHERE status = ?" : "";
   const args = status ? [status, limit, offset] : [limit, offset];
   return getDb()
-    .prepare(`SELECT * FROM leads ${where} ORDER BY id DESC LIMIT ? OFFSET ?`)
+    .prepare(`SELECT ${COLS} FROM leads ${where} ORDER BY id DESC LIMIT ? OFFSET ?`)
     .all(...args) as unknown as Lead[];
 }
 
@@ -158,24 +159,9 @@ export function setLeadStatus(id: number, status: LeadStatus): void {
   getDb().prepare("UPDATE leads SET status = ? WHERE id = ?").run(status, id);
 }
 
-export function linkLeadTelegram(
-  token: string,
-  tg: { id: number; username?: string | null; name: string }
-): Lead | undefined {
-  const lead = getLeadByToken(token);
-  if (!lead) return undefined;
-  getDb()
-    .prepare(
-      `UPDATE leads SET tg_id = ?, tg_username = ?, tg_name = ?,
-       tg_linked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`
-    )
-    .run(tg.id, tg.username ?? null, tg.name, lead.id);
-  return getLead(lead.id);
-}
-
 export function leadStats() {
   const db = getDb();
-  const one = (sql: string, ...a: (string | number)[]) => Number((db.prepare(sql).get(...a) as { n: number }).n);
+  const one = (sql: string) => Number((db.prepare(sql).get() as { n: number }).n);
   const byStatus = Object.fromEntries(
     (db.prepare("SELECT status, COUNT(*) AS n FROM leads GROUP BY status").all() as { status: string; n: number }[]).map(
       (r) => [r.status, Number(r.n)]
@@ -188,10 +174,29 @@ export function leadStats() {
     total: one("SELECT COUNT(*) AS n FROM leads"),
     day: one("SELECT COUNT(*) AS n FROM leads WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')"),
     week: one("SELECT COUNT(*) AS n FROM leads WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 day')"),
-    linked: one("SELECT COUNT(*) AS n FROM leads WHERE tg_id IS NOT NULL"),
     byStatus,
     topics: topics.map((t) => ({ topic: t.topic, n: Number(t.n) })),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Доставка уведомлений
+
+/** Пары (заявка, админ), которым уведомление ещё не доставлено. Только новые заявки. */
+export function pendingNotifications(limit = 30): { lead_id: number; tg_id: number }[] {
+  return getDb()
+    .prepare(
+      `SELECT l.id AS lead_id, a.tg_id AS tg_id
+       FROM leads l CROSS JOIN admins a
+       WHERE a.notify = 1 AND l.status = 'new'
+         AND NOT EXISTS (SELECT 1 FROM notified n WHERE n.lead_id = l.id AND n.tg_id = a.tg_id)
+       ORDER BY l.id, a.tg_id LIMIT ?`
+    )
+    .all(limit) as unknown as { lead_id: number; tg_id: number }[];
+}
+
+export function markNotified(leadId: number, tgId: number): void {
+  getDb().prepare("INSERT OR IGNORE INTO notified (lead_id, tg_id) VALUES (?, ?)").run(leadId, tgId);
 }
 
 // ---------------------------------------------------------------------------
@@ -207,9 +212,18 @@ export const listAdmins = (): Admin[] =>
   getDb().prepare("SELECT * FROM admins ORDER BY role = 'owner' DESC, created_at").all() as unknown as Admin[];
 
 export function addAdmin(a: { tg_id: number; username?: string | null; name: string; role: "owner" | "admin" }): Admin {
-  getDb()
-    .prepare("INSERT OR REPLACE INTO admins (tg_id, username, name, role) VALUES (?, ?, ?, ?)")
-    .run(a.tg_id, a.username ?? null, a.name, a.role);
+  const db = getDb();
+  db.prepare("INSERT OR REPLACE INTO admins (tg_id, username, name, role) VALUES (?, ?, ?, ?)").run(
+    a.tg_id,
+    a.username ?? null,
+    a.name,
+    a.role
+  );
+  // Новому администратору не высылаем всю старую историю, только заявки с этого момента.
+  // Владелец, наоборот, получает всё накопленное до его первого Start.
+  if (a.role === "admin") {
+    db.prepare("INSERT OR IGNORE INTO notified (lead_id, tg_id) SELECT id, ? FROM leads").run(a.tg_id);
+  }
   return getAdmin(a.tg_id)!;
 }
 

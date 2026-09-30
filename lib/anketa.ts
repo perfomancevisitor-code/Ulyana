@@ -22,15 +22,8 @@ const situationHint: Record<string, string> = {
   "Ходатайство или жалоба": "На каком этапе дело: нужна отсрочка, обеспечительные меры или обжалование?",
 };
 
-export const digits = (v: string) => v.replace(/\D/g, "");
-
-export function formatPhone(v: string) {
-  let d = digits(v);
-  if (d.length === 10) d = "7" + d;
-  if (d.length === 11 && d.startsWith("8")) d = "7" + d.slice(1);
-  if (d.length !== 11) return v.trim();
-  return `+7 (${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9, 11)}`;
-}
+/** Ник Telegram: обязательно с @, 5-32 символа, латиница/цифры/_, начинается с буквы. */
+export const TELEGRAM_RE = /^@[A-Za-z][A-Za-z0-9_]{4,31}$/;
 
 const capitalize = (v: string) => {
   const t = v.trim().replace(/\s+/g, " ");
@@ -92,33 +85,16 @@ export const steps: Step[] = [
     options: ["Суд уже идёт", "В течение недели", "Пока собираю информацию"],
   },
   {
-    id: "phone",
-    label: "Телефон",
+    id: "telegram",
+    label: "Telegram",
     kind: "text",
-    question: () => "Оставьте номер телефона",
-    hint: () => "Ульяна позвонит или напишет вам в течение рабочего дня",
-    placeholder: "+7 900 000-00-00",
-    validate: (v) => {
-      const d = digits(v);
-      return d.length === 10 || (d.length === 11 && /^[78]/.test(d))
+    question: () => "Ваш Telegram для связи",
+    hint: () => "Ульяна напишет вам первой. Ник начинается с @, например @ivan_petrov",
+    placeholder: "@username",
+    validate: (v) =>
+      TELEGRAM_RE.test(v.trim())
         ? null
-        : "В номере не хватает цифр, проверьте, пожалуйста";
-    },
-    format: formatPhone,
-  },
-  {
-    id: "channel",
-    label: "Связь",
-    kind: "choice",
-    question: () => "Где удобнее получить ответ?",
-    placeholder: "Или напишите свой вариант",
-    options: ["Telegram", "WhatsApp", "Звонок"],
+        : "Укажите ник в формате @username: с собакой в начале, латиницей, от 5 символов",
+    format: (v) => v.trim(),
   },
 ];
-
-export function channelPhrase(channel: string) {
-  if (channel === "Telegram") return "в Telegram";
-  if (channel === "WhatsApp") return "в WhatsApp";
-  if (channel === "Звонок") return "по телефону";
-  return "удобным для вас способом";
-}
