@@ -105,22 +105,3 @@
     scroll-behavior: auto;
   }
 }
-
-/* 3D-фон hero: плавное парение и медленное вращение */
-.f3d {
-  animation: f3d var(--dur, 9s) ease-in-out var(--delay, 0s) infinite alternate;
-  will-change: transform;
-}
-@keyframes f3d {
-  from { transform: translate3d(0, 0, 0) rotate(0deg); }
-  to { transform: translate3d(var(--dx, 0px), var(--dy, -16px), 0) rotate(var(--rot, 3deg)); }
-}
-.spin3d {
-  animation: spin3d 46s linear infinite;
-}
-@keyframes spin3d {
-  to { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .f3d, .spin3d { animation: none; }
-}
