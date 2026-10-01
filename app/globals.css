@@ -121,13 +121,6 @@
 @keyframes spin3d {
   to { transform: rotate(360deg); }
 }
-.cube-spin {
-  animation: cube-spin 70s linear infinite;
-}
-@keyframes cube-spin {
-  from { transform: rotateX(-24deg) rotateY(0deg); }
-  to { transform: rotateX(-24deg) rotateY(360deg); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .f3d, .spin3d, .cube-spin { animation: none; }
+  .f3d, .spin3d { animation: none; }
 }

@@ -10,11 +10,12 @@ import {
   type MotionValue,
 } from "motion/react";
 import { useEffect, useRef, type CSSProperties } from "react";
+import { BookRow, BookStack, Column, Gavel, Scales, Temple } from "./legal-objects";
 
 /*
   Сине-белый 3D-фон всей главной страницы, без WebGL.
   1) Canvas-меш из больших мягких пятен, очень медленно дрейфует.
-  2) CSS 3D-сцена: стеклянные плиты, кубы и колонны (намёк на здание суда).
+  2) CSS 3D-сцена: колонны, здание суда, кодексы, судейский молоток и весы.
      Каждый объект на своей глубине и плывёт с своей скоростью при прокрутке (параллакс),
      вся сцена мягко наклоняется за курсором.
   Слой fixed, под контентом; секции полупрозрачные, поэтому графика видна на всей странице.
@@ -115,61 +116,6 @@ function MeshCanvas({ reduce }: { reduce: boolean }) {
 
 type FloatVars = CSSProperties & Record<`--${string}`, string>;
 
-const glass = {
-  background: "linear-gradient(140deg, rgba(255,255,255,.82), rgba(255,255,255,.16) 58%, rgba(150,185,255,.38))",
-  border: "1px solid rgba(255,255,255,.9)",
-  backdropFilter: "blur(12px)",
-  boxShadow:
-    "inset 0 1px 0 rgba(255,255,255,.95), 0 40px 60px -30px rgba(22,58,158,.5), 0 0 0 1px rgba(31,79,216,.05)",
-} satisfies CSSProperties;
-
-function Slab({ w, h, tilt }: { w: number; h: number; tilt: string }) {
-  return <div className="rounded-[28px]" style={{ width: w, height: h, transform: tilt, ...glass }} />;
-}
-
-function Cube({ size }: { size: number }) {
-  const half = size / 2;
-  const face = (t: string): CSSProperties => ({
-    position: "absolute",
-    inset: 0,
-    transform: `${t} translateZ(${half}px)`,
-    background: "linear-gradient(145deg, rgba(255,255,255,.7), rgba(120,160,250,.28) 60%, rgba(31,79,216,.32))",
-    border: "1px solid rgba(255,255,255,.85)",
-    borderRadius: 10,
-    boxShadow: "inset 0 0 22px rgba(255,255,255,.55)",
-  });
-  return (
-    <div style={{ width: size, height: size, perspective: 900 }}>
-      <div className="cube-spin relative size-full" style={{ transformStyle: "preserve-3d" }}>
-        {["rotateY(0deg)", "rotateY(90deg)", "rotateY(180deg)", "rotateY(270deg)", "rotateX(90deg)", "rotateX(-90deg)"].map(
-          (t) => (
-            <div key={t} style={face(t)} />
-          )
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Column({ w, h }: { w: number; h: number }) {
-  return (
-    <div style={{ width: w, height: h }} className="flex flex-col items-center">
-      <div className="h-[10px] rounded-md" style={{ width: w + 22, ...glass, backdropFilter: undefined }} />
-      <div
-        className="mt-[3px] flex-1 rounded-[6px]"
-        style={{
-          width: w,
-          background:
-            "repeating-linear-gradient(90deg, rgba(255,255,255,.75) 0 5px, rgba(180,205,255,.35) 5px 9px, rgba(60,105,230,.32) 9px 12px), linear-gradient(180deg, rgba(255,255,255,.4), rgba(150,185,255,.25))",
-          border: "1px solid rgba(255,255,255,.85)",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 40px 60px -30px rgba(22,58,158,.45)",
-        }}
-      />
-      <div className="mt-[3px] h-[12px] rounded-md" style={{ width: w + 26, ...glass, backdropFilter: undefined }} />
-    </div>
-  );
-}
-
 type Obj = {
   id: string;
   left: string; // позиция по горизонтали в окне
@@ -183,13 +129,15 @@ type Obj = {
 };
 
 const OBJECTS: Obj[] = [
-  { id: "slab-a", left: "5%", z: 40, from: "22vh", to: "-160vh", float: { dur: 12, delay: 0, dx: 8, dy: -14, rot: 2 }, node: <Slab w={210} h={290} tilt="rotateY(28deg) rotateX(8deg) rotateZ(-5deg)" /> },
-  { id: "cube-b", left: "88%", z: 110, from: "70vh", to: "-230vh", float: { dur: 9, delay: 1.7, dx: -8, dy: -16, rot: 4 }, node: <Cube size={96} /> },
-  { id: "col-c", left: "80%", z: -70, from: "6vh", to: "-110vh", blur: 1.2, opacity: 0.85, float: { dur: 14, delay: 3.1, dx: 6, dy: -12, rot: 1 }, node: <Column w={54} h={360} /> },
-  { id: "slab-d", left: "64%", z: -10, from: "120vh", to: "-150vh", float: { dur: 11, delay: 4.3, dx: -10, dy: -18, rot: 3 }, node: <Slab w={180} h={240} tilt="rotateY(-30deg) rotateX(10deg) rotateZ(6deg)" /> },
-  { id: "cube-e", left: "3%", z: -130, from: "80vh", to: "-90vh", blur: 1.6, opacity: 0.8, float: { dur: 10, delay: 2.2, dx: 6, dy: -10, rot: 3 }, node: <Cube size={62} /> },
-  { id: "col-f", left: "24%", z: -110, from: "140vh", to: "-60vh", blur: 1, opacity: 0.75, float: { dur: 13, delay: 5.2, dx: -5, dy: -14, rot: 1 }, node: <Column w={42} h={300} /> },
-  { id: "slab-g", left: "42%", z: -60, from: "190vh", to: "-30vh", opacity: 0.8, float: { dur: 12, delay: 6.1, dx: 8, dy: -12, rot: 2 }, node: <Slab w={150} h={200} tilt="rotateY(24deg) rotateX(-8deg) rotateZ(-4deg)" /> },
+  { id: "col-mid", left: "49.5%", z: -50, from: "6vh", to: "-130vh", opacity: 0.85, float: { dur: 13, delay: 0.8, dx: 3, dy: -10, rot: 0.8 }, node: <Column w={50} h={330} /> },
+  { id: "col-a", left: "88%", z: -60, from: "2vh", to: "-110vh", blur: 1, opacity: 0.9, float: { dur: 14, delay: 3.1, dx: 6, dy: -12, rot: 1 }, node: <Column w={54} h={360} /> },
+  { id: "books-stack", left: "3%", z: 70, from: "118vh", to: "-175vh", opacity: 0.62, float: { dur: 12, delay: 0, dx: 6, dy: -12, rot: 1.5 }, node: <BookStack /> },
+  { id: "scales", left: "72%", z: 20, from: "92vh", to: "-200vh", opacity: 0.7, float: { dur: 11, delay: 1.7, dx: -8, dy: -14, rot: 1.5 }, node: <Scales /> },
+  { id: "gavel", left: "4%", z: 100, from: "185vh", to: "-125vh", opacity: 0.62, float: { dur: 9, delay: 4.3, dx: 8, dy: -14, rot: 2 }, node: <Gavel /> },
+  { id: "temple", left: "52%", z: -150, from: "150vh", to: "-60vh", blur: 1.2, opacity: 0.7, float: { dur: 15, delay: 2.2, dx: -6, dy: -10, rot: 0.8 }, node: <Temple /> },
+  { id: "book-row", left: "84%", z: 90, from: "125vh", to: "-230vh", opacity: 0.68, float: { dur: 10, delay: 5.2, dx: -6, dy: -12, rot: 1 }, node: <BookRow /> },
+  { id: "col-b", left: "21%", z: -110, from: "165vh", to: "-70vh", blur: 1, opacity: 0.6, float: { dur: 13, delay: 6.1, dx: -5, dy: -14, rot: 1 }, node: <Column w={42} h={300} /> },
+  { id: "col-c", left: "68%", z: -180, from: "135vh", to: "-95vh", blur: 1.8, opacity: 0.5, float: { dur: 16, delay: 7.4, dx: 5, dy: -10, rot: 0.6 }, node: <Column w={34} h={240} /> },
 ];
 
 function Floating({ o, progress }: { o: Obj; progress: MotionValue<number> }) {
