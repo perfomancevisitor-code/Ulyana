@@ -4,10 +4,14 @@ import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useRef } from "react";
+import { RotatingWords } from "@/components/ui/animated-hero";
 import { OriginButton } from "@/components/ui/origin-button";
 import { images } from "@/lib/content";
 
 const ease = [0.16, 1, 0.3, 1] as const;
+
+// Слова под заголовком: прокручиваются по очереди. Длинные слова не добавлять, строка одна.
+const SPECIALIZATIONS = ["банкротство", "арбитражные споры", "взыскание долгов", "исковые заявления", "защита бизнеса"];
 
 export function Hero() {
   const reduce = useReducedMotion();
@@ -26,13 +30,13 @@ export function Hero() {
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-10 md:px-8 md:pb-24 md:pt-16 lg:min-h-[calc(100dvh-68px)] lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:py-12">
         <div className="flex flex-col items-start">
           <motion.p {...item(0)} className="text-[13px] font-medium uppercase tracking-[0.08em] text-cobalt">
-            Юрист по банкротству и арбитражу
+            Юридическая практика
           </motion.p>
           <motion.h1
             {...item(1)}
-            className="mt-6 text-[clamp(2.15rem,5.2vw,4.1rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-ink"
+            className="mt-6 text-[clamp(1.8rem,3.9vw,3.4rem)] font-semibold leading-[1.1] tracking-[-0.035em] text-ink"
           >
-            Решаю долговые и арбитражные споры до результата
+            <RotatingWords prefix="Моя специализация" words={SPECIALIZATIONS} wordClassName="text-cobalt" />
           </motion.h1>
           <motion.p {...item(2)} className="mt-6 max-w-[34rem] text-[18px] leading-relaxed text-muted-foreground md:text-[19px]">
             Банкротство граждан и компаний, иски, ходатайства и защита в арбитраже. Первичный разбор ситуации бесплатно.
