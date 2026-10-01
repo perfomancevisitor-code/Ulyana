@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { images, services } from "@/lib/content";
 import { cn } from "@/lib/utils";
+import { TactileHighlight } from "@/components/ui/tactile-highlight";
 import { Reveal } from "./reveal";
 
 const icons = {
@@ -40,8 +41,11 @@ export function Services() {
     <section id="services" className="scroll-mt-20 py-20 md:py-28">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <Reveal>
-          <h2 className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink">
-            Чем я помогаю
+          <h2 className="text-[clamp(1.55rem,7vw,3.25rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-ink">
+            <span className="block">Моя цель</span>
+            <TactileHighlight className="mt-1.5" direction="left" delay={0.25}>
+              помочь каждому клиенту
+            </TactileHighlight>
           </h2>
         </Reveal>
 
