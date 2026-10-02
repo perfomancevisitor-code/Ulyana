@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Onest } from "next/font/google";
+import { LiquidGlassCursor } from "@/components/ui/liquid-glass-cursor";
 import "./globals.css";
 
 const onest = Onest({
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ru" data-scroll-behavior="smooth" className={`${onest.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <LiquidGlassCursor />
+      </body>
     </html>
   );
 }

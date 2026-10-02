@@ -27,6 +27,7 @@ export function TextMorphing({ texts, morphTime = 1.3, hold = 1.9, className, te
   const fid = `morph-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const a = useRef<HTMLSpanElement>(null);
   const b = useRef<HTMLSpanElement>(null);
+  const wrap = useRef<HTMLSpanElement>(null);
   const reduce = useReducedMotion();
   const longest = texts.reduce((x, y) => (y.length > x.length ? y : x), "");
 
@@ -58,7 +59,15 @@ export function TextMorphing({ texts, morphTime = 1.3, hold = 1.9, className, te
     t1.textContent = texts[index % n];
     t2.textContent = texts[(index + 1) % n];
 
+    // Фильтр с порогом нужен только пока слова перетекают. В покое он снимается,
+    // и текст рисуется обычным браузерным рендером: чёткие края и субпиксельное сглаживание.
+    const box = wrap.current;
+    const setGoo = (on: boolean) => {
+      if (box) box.style.filter = on ? `url(#${fid})` : "none";
+    };
+
     const settle = () => {
+      setGoo(false);
       morph = 0;
       t2.style.filter = "";
       t2.style.opacity = "100%";
@@ -88,6 +97,11 @@ export function TextMorphing({ texts, morphTime = 1.3, hold = 1.9, className, te
           cooldown = hold;
           fraction = 1;
         }
+        if (fraction >= 1) {
+          settle();
+          return;
+        }
+        setGoo(true);
         show(t2, fraction);
         show(t1, 1 - fraction);
       } else {
@@ -96,7 +110,7 @@ export function TextMorphing({ texts, morphTime = 1.3, hold = 1.9, className, te
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [texts, morphTime, hold, reduce]);
+  }, [texts, morphTime, hold, reduce, fid]);
 
   const layer = cn("absolute left-[0.15em] top-[0.15em] whitespace-nowrap", textClassName);
 
@@ -110,7 +124,7 @@ export function TextMorphing({ texts, morphTime = 1.3, hold = 1.9, className, te
         </defs>
       </svg>
       {/* Поля вокруг текста оставляют место для размытия, отрицательный margin возвращает раскладку на место */}
-      <span className="relative -m-[0.15em] block p-[0.15em]" style={{ filter: `url(#${fid}) blur(0.4px)` }}>
+      <span ref={wrap} className="relative -m-[0.15em] block p-[0.15em]">
         <span className={cn("invisible block whitespace-nowrap", textClassName)}>{longest}</span>
         <span ref={a} className={layer} />
         <span ref={b} className={layer} />
