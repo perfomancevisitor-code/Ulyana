@@ -63,12 +63,24 @@ export const TactileHighlight = ({
   const originY = direction === "top" ? 0 : direction === "bottom" ? 1 : 0.5;
 
   const borderRadius = useTransform(p, [0, 1], [12, 4]); // сначала круглый, затем «щёлкает» в острые углы
+  // Края глифов (например, хвост «у») выступают за рамку текста. Белая копия обрезается с запасом
+  // (-20%) по всем сторонам, кроме движущейся, а тёмный текст обрезается зеркально:
+  // иначе в углах букв остаются тёмные «заусенцы», когда блок уже залит.
   const clipPath = useTransform(p, (v) => {
     const r = Math.min(100, Math.max(0, 1 - v) * 100);
-    if (direction === "left") return `inset(0 ${r}% 0 0)`;
-    if (direction === "right") return `inset(0 0 0 ${r}%)`;
-    if (direction === "top") return `inset(0 0 ${r}% 0)`;
-    return `inset(${r}% 0 0 0)`;
+    const e = r < 0.01 ? -20 : r; // полностью залито: открываем и выступающие края
+    if (direction === "left") return `inset(-20% ${e}% -20% -20%)`;
+    if (direction === "right") return `inset(-20% -20% -20% ${e}%)`;
+    if (direction === "top") return `inset(-20% -20% ${e}% -20%)`;
+    return `inset(${e}% -20% -20% -20%)`;
+  });
+  const darkClip = useTransform(p, (v) => {
+    const r = Math.min(100, Math.max(0, 1 - v) * 100);
+    const s = 100 - r; // ширина залитой части
+    if (direction === "left") return `inset(-20% -20% -20% ${s}%)`;
+    if (direction === "right") return `inset(-20% ${s}% -20% -20%)`;
+    if (direction === "top") return `inset(${s}% -20% -20% -20%)`;
+    return `inset(-20% -20% ${s}% -20%)`;
   });
 
   return (
@@ -104,7 +116,9 @@ export const TactileHighlight = ({
           }}
         />
         {/* Основной текст */}
-        <span className="relative z-10 text-ink">{children}</span>
+        <motion.span className="relative z-10 text-ink" style={{ clipPath: darkClip }}>
+          {children}
+        </motion.span>
         {/* Белая копия поверх блока: открывается вместе с ним */}
         <motion.span
           aria-hidden

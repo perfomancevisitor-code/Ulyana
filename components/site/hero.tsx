@@ -41,23 +41,9 @@ export function Hero() {
     <section ref={ref} className="relative overflow-hidden">
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-10 md:px-8 md:pb-24 md:pt-16 lg:min-h-[calc(100dvh-68px)] lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:py-12">
         <div className="flex flex-col items-start">
-          {/* Бейдж: кто она и что сейчас принимает дела */}
-          <motion.div
-            {...item(0)}
-            className="inline-flex items-center gap-2.5 rounded-full border border-white/70 bg-white/60 py-1.5 pl-2 pr-4 text-[14px] font-medium text-ink-2 shadow-[0_10px_30px_-18px_rgba(22,58,158,0.5)] backdrop-blur-md"
-          >
-            <span className="relative flex size-2.5 items-center justify-center">
-              {!reduce && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/70" />}
-              <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
-            </span>
-            Принимаю новые дела
-            <span aria-hidden className="hidden h-3.5 w-px bg-ink/15 sm:block" />
-            <span className="hidden text-muted-foreground sm:inline">{brand.city} и онлайн по всей России</span>
-          </motion.div>
-
           <motion.h1
             {...item(1)}
-            className="mt-7 text-[clamp(2.1rem,4.7vw,4rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-ink"
+            className="text-[clamp(2.1rem,4.7vw,4rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-ink"
           >
             <span className="block">Моя цель</span>
             <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={0.7} tone="cobalt">
