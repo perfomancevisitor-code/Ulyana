@@ -6,9 +6,9 @@ import {
   Gavel,
   Scales,
 } from "@phosphor-icons/react/dist/ssr";
-import { images, services } from "@/lib/content";
+import { images, services, specializations } from "@/lib/content";
 import { cn } from "@/lib/utils";
-import { TactileHighlight } from "@/components/ui/tactile-highlight";
+import { TextMorphing } from "@/components/ui/text-morphing";
 import { Reveal } from "./reveal";
 
 const icons = {
@@ -41,11 +41,12 @@ export function Services() {
     <section id="services" className="scroll-mt-20 py-20 md:py-28">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <Reveal>
-          <h2 className="text-[clamp(1.55rem,7vw,3.25rem)] font-semibold leading-[1.15] tracking-[-0.03em] text-ink">
-            <span className="block">Моя цель</span>
-            <TactileHighlight className="mt-1.5" direction="left" delay={0.25}>
-              помочь каждому клиенту
-            </TactileHighlight>
+          <h2 className="text-[clamp(2rem,4.2vw,3.25rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-ink">
+            <span className="sr-only">Моя специализация: {specializations.join(", ")}</span>
+            <span aria-hidden className="block">
+              <span className="block">Моя специализация</span>
+              <TextMorphing texts={specializations} textClassName="text-cobalt" />
+            </span>
           </h2>
         </Reveal>
 

@@ -4,14 +4,11 @@ import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useRef } from "react";
-import { TextMorphing } from "@/components/ui/text-morphing";
+import { TactileHighlight } from "@/components/ui/tactile-highlight";
 import { OriginButton } from "@/components/ui/origin-button";
 import { images } from "@/lib/content";
 
 const ease = [0.16, 1, 0.3, 1] as const;
-
-// Слова под заголовком перетекают друг в друга. Длинные слова не добавлять: строка одна.
-const SPECIALIZATIONS = ["банкротство", "арбитражные споры", "взыскание долгов", "исковые заявления", "защита бизнеса"];
 
 export function Hero() {
   const reduce = useReducedMotion();
@@ -34,13 +31,15 @@ export function Hero() {
           </motion.p>
           <motion.h1
             {...item(1)}
-            className="mt-6 text-[clamp(1.8rem,3.9vw,3.4rem)] font-semibold leading-[1.1] tracking-[-0.035em] text-ink"
+            className="mt-6 text-[clamp(2.1rem,4.7vw,4rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-ink"
           >
-            <span className="sr-only">Моя специализация: {SPECIALIZATIONS.join(", ")}</span>
-            <span aria-hidden className="block">
-              <span className="block">Моя специализация</span>
-              <TextMorphing texts={SPECIALIZATIONS} textClassName="text-cobalt" />
-            </span>
+            <span className="block">Моя цель</span>
+            <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={0.7}>
+              помочь каждому
+            </TactileHighlight>
+            <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={1.0}>
+              клиенту
+            </TactileHighlight>
           </motion.h1>
           <motion.p {...item(2)} className="mt-6 max-w-[34rem] text-[18px] leading-relaxed text-muted-foreground md:text-[19px]">
             Банкротство граждан и компаний, иски, ходатайства и защита в арбитраже. Первичный разбор ситуации бесплатно.
