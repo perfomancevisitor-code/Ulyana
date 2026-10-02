@@ -34,10 +34,10 @@ export function Hero() {
             className="mt-6 text-[clamp(2.1rem,4.7vw,4rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-ink"
           >
             <span className="block">Моя цель</span>
-            <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={0.7}>
+            <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={0.7} tone="cobalt">
               помочь каждому
             </TactileHighlight>
-            <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={1.0}>
+            <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={1.0} tone="cobalt">
               клиенту
             </TactileHighlight>
           </motion.h1>

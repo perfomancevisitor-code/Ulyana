@@ -12,6 +12,7 @@ interface TactileHighlightProps {
   direction?: HighlightDirection;
   delay?: number;
   trigger?: "auto" | "hover" | "inView";
+  tone?: "ink" | "cobalt";
 }
 
 /**
@@ -30,6 +31,7 @@ export const TactileHighlight = ({
   direction = "left",
   delay = 0.1,
   trigger = "inView",
+  tone = "ink",
 }: TactileHighlightProps) => {
   const ref = useRef<HTMLSpanElement>(null);
   // once: false, чтобы анимация красиво проигрывалась снова при возврате к блоку
@@ -92,7 +94,7 @@ export const TactileHighlight = ({
         {/* Тёмный блок */}
         <motion.span
           aria-hidden
-          className="absolute -inset-x-[0.15em] inset-y-0 z-0 bg-ink shadow-xl"
+          className={cn("absolute -inset-x-[0.15em] inset-y-0 z-0 shadow-xl", tone === "cobalt" ? "bg-cobalt" : "bg-ink")}
           style={{
             scaleX: horizontal ? p : 1,
             scaleY: horizontal ? 1 : p,
