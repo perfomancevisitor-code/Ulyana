@@ -3,7 +3,7 @@
 
 export const brand = {
   name: "Ульяна",
-  descriptor: "юридическая практика",
+  descriptor: "юрист по банкротству и арбитражу",
   phone: "+7 (915) 408-27-61",
   phoneHref: "tel:+79154082761",
   email: "hello@ulyana-law.ru",
