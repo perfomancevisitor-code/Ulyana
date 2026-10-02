@@ -3,6 +3,7 @@
 import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { useRef } from "react";
 import { steps } from "@/lib/content";
+import { TextEffect } from "@/components/ui/text-effect";
 
 // Линия прогресса слева от шагов заполняется по мере прокрутки:
 // показывает, что этапы идут последовательно.
@@ -16,12 +17,20 @@ export function Process() {
     <section id="process" className="scroll-mt-20 py-20 md:py-28">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 md:px-8 lg:grid-cols-[420px_1fr] lg:gap-24">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink">
+          <TextEffect
+            as="h2"
+            per="char"
+            preset="rise"
+            className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink"
+          >
             Как строится работа
-          </h2>
-          <p className="mt-5 max-w-[38ch] text-[17px] leading-relaxed text-muted-foreground">
+          </TextEffect>
+          <TextEffect
+            delay={0.55}
+            className="mt-5 max-w-[38ch] text-[17px] leading-relaxed text-muted-foreground"
+          >
             Понятный план, фиксированная стоимость и отчёт после каждого заседания.
-          </p>
+          </TextEffect>
         </div>
 
         <div ref={ref} className="relative">

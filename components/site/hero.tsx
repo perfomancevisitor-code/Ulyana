@@ -6,6 +6,7 @@ import { ArrowRight, ChatCircleText, Clock, LockSimple, SealCheck, TrendDown } f
 import { useRef } from "react";
 import { TactileHighlight } from "@/components/ui/tactile-highlight";
 import { OriginButton } from "@/components/ui/origin-button";
+import { TextEffect } from "@/components/ui/text-effect";
 import { brand, images, reviews, stats } from "@/lib/content";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -54,10 +55,13 @@ export function Hero() {
             </TactileHighlight>
           </motion.h1>
 
-          <motion.p {...item(2)} className="mt-7 max-w-[36rem] text-[18px] leading-relaxed text-ink-2 md:text-[19px]">
-            Я Ульяна, юрист по банкротству и арбитражным спорам. Списываю долги законно, защищаю бизнес и
-            директоров в суде, готовлю иски и ходатайства, которые работают.
-          </motion.p>
+          <TextEffect
+            delay={0.45}
+            stagger={0.035}
+            className="mt-7 max-w-[36rem] text-[18px] leading-relaxed text-ink-2 md:text-[19px]"
+          >
+            Я Ульяна, юрист по банкротству и арбитражным спорам. Списываю долги законно, защищаю бизнес и директоров в суде, готовлю иски и ходатайства, которые работают.
+          </TextEffect>
 
           <motion.div {...item(3)} className="mt-9 flex flex-wrap items-center gap-3">
             <OriginButton
