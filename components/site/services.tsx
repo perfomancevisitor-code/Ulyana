@@ -42,9 +42,9 @@ export function Services() {
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <Reveal>
           <h2 className="text-[clamp(2rem,4.2vw,3.25rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-ink">
-            <span className="sr-only">Моя специализация: {specializations.join(", ")}</span>
+            <span className="sr-only">Наша специализация: {specializations.join(", ")}</span>
             <span aria-hidden className="block">
-              <span className="block">Моя специализация</span>
+              <span className="block">Наша специализация</span>
               <TextMorphing texts={specializations} textClassName="text-cobalt" />
             </span>
           </h2>

@@ -18,9 +18,9 @@ import { TextEffect } from "@/components/ui/text-effect";
 import { Reveal } from "./reveal";
 
 /*
-  «Каждое дело веду лично» по макету из Claude Design.
+  «Обо мне и команде» по макету из Claude Design.
   Фото колоннады раскрывается шторкой снизу вверх (clip-path) с лёгким отъездом масштаба,
-  справа принципы работы карточками и суды, где Ульяна ведёт дела, чипами.
+  справа принципы работы карточками и суды, где ведём дела, чипами.
 */
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -88,7 +88,7 @@ export function About() {
         <div>
           <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-cobalt-soft px-3.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-cobalt">
             <SealCheck size={15} weight="fill" />
-            Обо мне
+            Обо мне и команде
           </span>
           <TextEffect
             as="h2"
@@ -96,10 +96,10 @@ export function About() {
             preset="rise"
             className="mt-5 text-[clamp(2rem,3.8vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink"
           >
-            Каждое дело веду лично
+            Каждое дело под моим контролем
           </TextEffect>
           <TextEffect delay={0.35} stagger={0.03} className="mt-6 max-w-[56ch] text-[18px] leading-relaxed text-ink-2">
-            Работаю в арбитражных судах и судах общей юрисдикции уже 28 лет. Специализируюсь на банкротстве и корпоративных спорах. Не передаю дела помощникам и всегда на связи.
+            Работаю в арбитражных судах и судах общей юрисдикции уже 28 лет, специализируюсь на банкротстве и корпоративных спорах. Дела клиентов мы ведём командой, а за стратегию и результат отвечаю я. Всегда на связи.
           </TextEffect>
 
           <div className="mt-10 grid gap-3 sm:grid-cols-2">
@@ -120,7 +120,7 @@ export function About() {
           </div>
 
           <div ref={chipsBox} className="mt-9">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Где веду дела</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Где ведём дела</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {courts.map((c, i) => {
                 const Icon = icons[c.icon];

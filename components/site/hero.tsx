@@ -46,7 +46,7 @@ export function Hero() {
             {...item(1)}
             className="text-[clamp(2.1rem,4.7vw,4rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-ink"
           >
-            <span className="block">Моя цель</span>
+            <span className="block">Наша цель</span>
             <TactileHighlight className="mt-1.5 block w-fit" direction="left" delay={0.7} tone="cobalt">
               помочь каждому
             </TactileHighlight>
@@ -60,7 +60,7 @@ export function Hero() {
             stagger={0.035}
             className="mt-7 max-w-[36rem] text-[18px] leading-relaxed text-ink-2 md:text-[19px]"
           >
-            Я Ульяна, юрист по банкротству и арбитражным спорам. Списываю долги законно, защищаю бизнес и директоров в суде, готовлю иски и ходатайства, которые работают.
+            Я Ульяна, юрист по банкротству и арбитражным спорам. Вместе с командой списываем долги законно, защищаем бизнес и директоров в суде, готовим иски и ходатайства, которые работают.
           </TextEffect>
 
           <motion.div {...item(3)} className="mt-9 flex flex-wrap items-center gap-3">

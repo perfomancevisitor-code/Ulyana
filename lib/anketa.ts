@@ -36,7 +36,7 @@ export const steps: Step[] = [
     label: "Имя",
     kind: "text",
     question: () => "Как вас зовут?",
-    hint: () => "Так Ульяне будет проще к вам обратиться",
+    hint: () => "Так нам будет проще к вам обратиться",
     placeholder: "Ваше имя",
     validate: (v) => (v.trim().length >= 2 ? null : "Напишите имя хотя бы из двух букв"),
     format: capitalize,
@@ -89,7 +89,7 @@ export const steps: Step[] = [
     label: "Telegram",
     kind: "text",
     question: () => "Ваш Telegram для связи",
-    hint: () => "Ульяна напишет вам первой. Ник начинается с @, например @ivan_petrov",
+    hint: () => "Мы напишем вам первыми. Ник начинается с @, например @ivan_petrov",
     placeholder: "@username",
     validate: (v) =>
       TELEGRAM_RE.test(v.trim())
