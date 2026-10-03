@@ -11,7 +11,8 @@ export const brand = {
 };
 
 export const images = {
-  portrait: "/ulyana.jpg",
+  portrait: "/ulyana-hero.jpg",
+  office: "/ulyana-office.jpg",
   columns: "/columns.jpg",
   signing: "/signing.jpg",
 };
@@ -28,7 +29,7 @@ export const nav = [
 
 // Цифры-заглушки: заменить на реальную статистику практики.
 export const stats = [
-  { value: "7 лет", label: "судебной практики" },
+  { value: "28 лет", label: "судебной практики" },
   { value: "260+", label: "дел в арбитражных судах" },
   { value: "412 млн ₽", label: "долгов клиентов списано" },
   { value: "93%", label: "дел завершено в пользу клиента" },

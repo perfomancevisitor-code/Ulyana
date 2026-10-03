@@ -60,11 +60,11 @@ export function About() {
               className="absolute inset-0"
             >
               <Image
-                src={images.columns}
-                alt="Колоннада здания суда"
+                src={images.office}
+                alt="Ульяна в рабочем кабинете"
                 fill
                 sizes="(min-width: 1024px) 45vw, 100vw"
-                className="object-cover grayscale"
+                className="object-cover object-[50%_18%] lg:object-[40%_50%]"
               />
             </motion.div>
             <div aria-hidden className="absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-ink/60 to-transparent" />
@@ -78,7 +78,7 @@ export function About() {
                 <Scales size={22} weight="bold" className="text-cobalt" />
               </span>
               <span>
-                <span className="block text-[17px] font-semibold text-white">С 2018 года в судах</span>
+                <span className="block text-[17px] font-semibold text-white">28 лет в судах</span>
                 <span className="block text-[14px] text-white/80">арбитражных и общей юрисдикции</span>
               </span>
             </motion.div>
@@ -99,7 +99,7 @@ export function About() {
             Каждое дело веду лично
           </TextEffect>
           <TextEffect delay={0.35} stagger={0.03} className="mt-6 max-w-[56ch] text-[18px] leading-relaxed text-ink-2">
-            Работаю в арбитражных судах и судах общей юрисдикции с 2018 года. Специализируюсь на банкротстве и корпоративных спорах. Не передаю дела помощникам и всегда на связи.
+            Работаю в арбитражных судах и судах общей юрисдикции уже 28 лет. Специализируюсь на банкротстве и корпоративных спорах. Не передаю дела помощникам и всегда на связи.
           </TextEffect>
 
           <div className="mt-10 grid gap-3 sm:grid-cols-2">
