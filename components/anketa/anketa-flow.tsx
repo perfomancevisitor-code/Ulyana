@@ -7,6 +7,14 @@ import { OriginButton } from "@/components/ui/origin-button";
 import { PromptInput } from "@/components/ui/ai-chat-input";
 import { steps, type Answers } from "@/lib/anketa";
 
+// Последняя фраза после отправки: зависит от выбранного способа связи.
+const doneText = (a: Answers) =>
+  a.channel === "WhatsApp"
+    ? `В течение рабочего дня я напишу вам в WhatsApp на ${a.contact}.`
+    : a.channel === "Звонок по телефону"
+      ? `В течение рабочего дня я позвоню вам на ${a.contact}.`
+      : `В течение рабочего дня я свяжусь с вами в Telegram: ${a.contact}.`;
+
 type Phase = "asking" | "review" | "sending" | "done";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -126,7 +134,7 @@ export function AnketaFlow() {
     const text = raw.trim();
     if (!text) return;
 
-    const problem = step.validate?.(text) ?? null;
+    const problem = step.validate?.(text, answers) ?? null;
     if (problem) {
       setError(problem);
       setShake((n) => n + 1);
@@ -137,7 +145,7 @@ export function AnketaFlow() {
 
     locked.current = true;
     setError(null);
-    setAnswers({ ...answers, [step.id]: step.format ? step.format(text) : text });
+    setAnswers({ ...answers, [step.id]: step.format ? step.format(text, answers) : text });
     setValue("");
     setDir(1);
     if (index + 1 < steps.length) setIndex(index + 1);
@@ -282,7 +290,7 @@ export function AnketaFlow() {
                     setValue(v);
                     if (error) setError(null);
                   }}
-                  placeholder={step.placeholder}
+                  placeholder={step.placeholder(answers)}
                   onSubmit={(v) => submit(v)}
                   showModelSelector={false}
                   showEffort={false}
@@ -362,7 +370,7 @@ export function AnketaFlow() {
                 Готово, {answers.name}
               </h1>
               <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed text-ink-2">
-                Анкета у меня. В течение рабочего дня я свяжусь с вами в Telegram: {answers.telegram}.
+                Анкета у меня. {doneText(answers)}
               </p>
               <OriginButton href="/" variant="dark" className="mt-9">
                 Вернуться на сайт
@@ -388,7 +396,7 @@ export function AnketaFlow() {
                     transition={{ duration: 0.45, delay: 0.25 + i * 0.05, ease }}
                     className="grid grid-cols-[100px_1fr] gap-4 border-b border-line py-3 last:border-b-0 md:grid-cols-[130px_1fr]"
                   >
-                    <dt className="text-[15px] text-muted-foreground">{s.label}</dt>
+                    <dt className="text-[15px] text-muted-foreground">{s.label(answers)}</dt>
                     <dd className="whitespace-pre-wrap break-words text-[15px] font-medium text-ink">
                       {answers[s.id]}
                     </dd>

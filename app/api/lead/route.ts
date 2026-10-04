@@ -1,12 +1,12 @@
 import { after } from "next/server";
 import { insertLead } from "@/lib/db";
-import { TELEGRAM_RE } from "@/lib/anketa";
+import { contactError, formatContact, isChannel } from "@/lib/anketa";
 import { deliverPending } from "@/lib/telegram/bot";
 
 export const runtime = "nodejs";
 
 const MAX_LEN = 2000;
-const FIELDS = ["name", "topic", "situation", "amount", "urgency", "telegram"] as const;
+const FIELDS = ["name", "topic", "situation", "amount", "urgency", "channel", "contact"] as const;
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -25,12 +25,12 @@ export async function POST(request: Request) {
     FIELDS.map((k) => [k, typeof answers[k] === "string" ? (answers[k] as string).trim().slice(0, MAX_LEN) : ""])
   ) as Record<(typeof FIELDS)[number], string>;
 
-  if (!clean.name || !TELEGRAM_RE.test(clean.telegram)) {
+  if (!clean.name || !isChannel(clean.channel) || contactError(clean.channel, clean.contact)) {
     return Response.json({ ok: false, error: "invalid_fields" }, { status: 422 });
   }
 
   try {
-    const id = insertLead(clean);
+    const id = insertLead({ ...clean, channel: clean.channel, contact: formatContact(clean.channel, clean.contact) });
     // Уведомление админам уходит после ответа клиенту; если Telegram недоступен,
     // заявку досылает фоновый цикл бота. Клиент про бота ничего не знает.
     after(() => deliverPending().catch((e) => console.error("[lead] deliver:", e)));

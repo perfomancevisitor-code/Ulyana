@@ -9,14 +9,15 @@ import { DatabaseSync } from "node:sqlite";
 
 export type LeadStatus = "new" | "work" | "done" | "spam";
 
-/** Данные анкеты. Контакт клиента: Telegram-ник вида @username. */
+/** Данные анкеты. Контакт: Telegram-ник (@username) или телефон для WhatsApp/звонка. */
 export type LeadInput = {
   name: string;
   topic: string;
   situation: string;
   amount: string;
   urgency: string;
-  telegram: string;
+  channel: "Telegram" | "WhatsApp" | "Звонок по телефону";
+  contact: string;
 };
 
 export type Lead = {
@@ -28,9 +29,9 @@ export type Lead = {
   amount: string;
   urgency: string;
   status: LeadStatus;
-  tg_username: string | null; // ник клиента без @
-  phone: string; // устаревшее поле (старые заявки), сейчас пустое
-  channel: string; // устаревшее поле
+  tg_username: string | null; // ник клиента без @ (если выбран Telegram)
+  phone: string; // телефон (если выбран WhatsApp или звонок)
+  channel: string; // способ связи: Telegram, WhatsApp, Звонок по телефону
 };
 
 export type Admin = {
@@ -121,7 +122,7 @@ export function insertLead(input: LeadInput): number {
   const result = getDb()
     .prepare(
       `INSERT INTO leads (name, topic, situation, amount, urgency, phone, tg_username, channel, token)
-       VALUES (:name, :topic, :situation, :amount, :urgency, '', :tg, 'Telegram', :token)`
+       VALUES (:name, :topic, :situation, :amount, :urgency, :phone, :tg, :channel, :token)`
     )
     .run({
       name: input.name,
@@ -129,7 +130,9 @@ export function insertLead(input: LeadInput): number {
       situation: input.situation,
       amount: input.amount,
       urgency: input.urgency,
-      tg: input.telegram.replace(/^@/, ""),
+      phone: input.channel === "Telegram" ? "" : input.contact,
+      tg: input.channel === "Telegram" ? input.contact.replace(/^@/, "") : null,
+      channel: input.channel,
       token: randomBytes(9).toString("base64url"),
     });
   return Number(result.lastInsertRowid);

@@ -32,6 +32,13 @@ export function formatDate(iso: string): string {
 export const tgLink = (lead: Pick<Lead, "tg_username">): string | undefined =>
   lead.tg_username ? `https://t.me/${lead.tg_username}` : undefined;
 
+/** Ссылка на чат WhatsApp по номеру клиента (только если он выбрал WhatsApp). */
+export const waLink = (lead: Pick<Lead, "phone" | "channel">): string | undefined => {
+  if (lead.channel !== "WhatsApp" || !lead.phone) return undefined;
+  const digits = lead.phone.replace(/D/g, "");
+  return digits ? `https://wa.me/${digits}` : undefined;
+};
+
 export function leadCard(lead: Lead): string {
   const s = STATUS[lead.status];
   const lines = [
@@ -43,7 +50,9 @@ export function leadCard(lead: Lead): string {
   if (lead.tg_username) {
     lines.push(`✈️ Telegram: <a href="https://t.me/${esc(lead.tg_username)}">@${esc(lead.tg_username)}</a>`);
   }
-  if (lead.phone) lines.push(`📞 ${esc(lead.phone)}`); // старые заявки с телефоном
+  if (lead.phone) {
+    lines.push(lead.channel === "WhatsApp" ? `💬 WhatsApp: ${esc(lead.phone)}` : `📞 Позвонить: ${esc(lead.phone)}`);
+  }
   if (lead.topic) lines.push(`📌 ${esc(lead.topic)}`);
   const meta = [lead.amount && `💰 ${esc(lead.amount)}`, lead.urgency && `⏱ ${esc(lead.urgency)}`].filter(Boolean);
   if (meta.length) lines.push(meta.join("   "));
@@ -55,6 +64,8 @@ export function leadKeyboard(lead: Lead): Keyboard {
   const kb: Keyboard = [];
   const link = tgLink(lead);
   if (link) kb.push([{ text: "✉️ Написать в Telegram", url: link }]);
+  const wa = waLink(lead);
+  if (wa) kb.push([{ text: "💬 Написать в WhatsApp", url: wa }]);
 
   const statusRow = (Object.keys(STATUS) as LeadStatus[])
     .filter((k) => k !== lead.status)
