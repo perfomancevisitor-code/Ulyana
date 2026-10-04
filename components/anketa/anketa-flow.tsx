@@ -5,7 +5,11 @@ import { ArrowLeft, ArrowRight, CheckCircle } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OriginButton } from "@/components/ui/origin-button";
 import { PromptInput } from "@/components/ui/ai-chat-input";
-import { steps, type Answers } from "@/lib/anketa";
+import { maskPhone, steps, type Answers } from "@/lib/anketa";
+
+/** Шаг «контакт» с номером телефона (WhatsApp или звонок): в поле всегда стоит «+7 ». */
+const isPhoneStep = (stepIndex: number, a: Answers) =>
+  steps[stepIndex]?.id === "contact" && a.channel !== "Telegram" && !!a.channel;
 
 // Последняя фраза после отправки: зависит от выбранного способа связи.
 const doneText = (a: Answers) =>
@@ -145,8 +149,10 @@ export function AnketaFlow() {
 
     locked.current = true;
     setError(null);
-    setAnswers({ ...answers, [step.id]: step.format ? step.format(text, answers) : text });
-    setValue("");
+    const nextAnswers = { ...answers, [step.id]: step.format ? step.format(text, answers) : text };
+    setAnswers(nextAnswers);
+    // Если дальше шаг с телефоном, сразу ставим в поле «+7 »
+    setValue(isPhoneStep(index + 1, nextAnswers) ? "+7 " : "");
     setDir(1);
     if (index + 1 < steps.length) setIndex(index + 1);
     else setPhase("review");
@@ -287,7 +293,7 @@ export function AnketaFlow() {
                   centered
                   value={value}
                   onChange={(v) => {
-                    setValue(v);
+                    setValue(isPhoneStep(index, answers) ? maskPhone(v) : v);
                     if (error) setError(null);
                   }}
                   placeholder={step.placeholder(answers)}

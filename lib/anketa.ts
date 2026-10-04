@@ -30,22 +30,48 @@ export const CHANNELS = ["Telegram", "WhatsApp", "Звонок по телефо
 export type Channel = (typeof CHANNELS)[number];
 export const isChannel = (v: string): v is Channel => (CHANNELS as readonly string[]).includes(v);
 
+/** Номер без кода страны: 10 цифр, первая 3–9 (коды 0, 1, 2 в России и Казахстане не используются). */
+const NATIONAL_RE = /^[3-9]\d{9}$/;
+
 /**
- * Телефон: российский номер в любом виде (8 900…, +7 900…, 900…) приводится к +7 (900) 123-45-67.
- * Иностранный номер принимается, если он начинается с + и в нём 10–15 цифр.
- * Возвращает null, если номер не распознан.
+ * Телефон только с кодом +7. Принимает +7 (916) 555-12-34, 8 916 555 12 34 или 916 555 12 34
+ * и приводит к +7 (916) 555-12-34. Любой другой код страны (+1, +44 …) и неполные номера дают null.
  */
 export function normalizePhone(raw: string): string | null {
   const v = raw.trim();
   if (!/^[+\d\s()-]+$/.test(v)) return null;
-  let d = v.replace(/\D/g, "");
-  if (d.length === 10 && d.startsWith("9")) d = "7" + d;
-  if (d.length === 11 && (d.startsWith("7") || d.startsWith("8"))) {
-    d = "7" + d.slice(1);
-    return `+7 (${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9, 11)}`;
+  const d = v.replace(/\D/g, "");
+  let national: string;
+  if (v.startsWith("+")) {
+    if (!d.startsWith("7")) return null;
+    national = d.slice(1);
+  } else if (d.length === 11 && (d.startsWith("7") || d.startsWith("8"))) {
+    national = d.slice(1);
+  } else {
+    national = d;
   }
-  if (v.startsWith("+") && d.length >= 10 && d.length <= 15) return `+${d}`;
-  return null;
+  if (!NATIONAL_RE.test(national)) return null;
+  return `+7 (${national.slice(0, 3)}) ${national.slice(3, 6)}-${national.slice(6, 8)}-${national.slice(8, 10)}`;
+}
+
+/**
+ * Маска поля телефона: префикс «+7 » всегда на месте, дальше до 10 цифр в виде (916) 555-12-34.
+ * Вставка «8 916…», «+7 916…» или «916…» тоже превращается в аккуратный номер.
+ */
+export function maskPhone(raw: string): string {
+  const t = raw.trimStart();
+  // Номер с другим кодом страны (+1, +44 …) не принимаем: поле остаётся с одним «+7 »
+  if (t.startsWith("+") && !t.startsWith("+7")) return "+7 ";
+  let d = raw.replace(/\D/g, "");
+  // Поле уже начинается с «+7 », эта семёрка не цифра номера. Так же отбрасываем 7/8 из вставленного номера.
+  if (raw.trimStart().startsWith("+7") || (d.length >= 11 && (d[0] === "7" || d[0] === "8"))) d = d.slice(1);
+  const n = d.slice(0, 10);
+  let out = "+7 ";
+  if (n.length > 0) out += "(" + n.slice(0, 3);
+  if (n.length > 3) out += ") " + n.slice(3, 6);
+  if (n.length > 6) out += "-" + n.slice(6, 8);
+  if (n.length > 8) out += "-" + n.slice(8, 10);
+  return out;
 }
 
 /** Проверка контакта под выбранный способ связи. Используется и в анкете, и на сервере. */
@@ -55,7 +81,9 @@ export function contactError(channel: string, value: string): string | null {
       ? null
       : "Укажите ник в формате @username: с собакой в начале, латиницей, от 5 символов";
   }
-  return normalizePhone(value) ? null : "Укажите номер полностью, например +7 900 123-45-67";
+  return normalizePhone(value)
+    ? null
+    : "Введите 10 цифр после +7, например (916) 555-12-34. Другие коды стран не принимаем";
 }
 
 export const formatContact = (channel: string, value: string): string =>
@@ -76,14 +104,14 @@ const contactCopy: Record<Channel, { label: string; question: string; hint: stri
   WhatsApp: {
     label: "WhatsApp",
     question: "Номер, к которому привязан WhatsApp",
-    hint: "Напишу вам в WhatsApp на этот номер",
-    placeholder: "+7 900 123-45-67",
+    hint: "Только российские номера: +7 уже стоит, введите 10 цифр",
+    placeholder: "+7 (916) 555-12-34",
   },
   "Звонок по телефону": {
     label: "Телефон",
     question: "Ваш телефон для связи",
-    hint: "Позвоню в рабочее время, номер никуда не передаётся",
-    placeholder: "+7 900 123-45-67",
+    hint: "Только российские номера: +7 уже стоит, введите 10 цифр",
+    placeholder: "+7 (916) 555-12-34",
   },
 };
 
