@@ -20,7 +20,7 @@ import { Reveal } from "./reveal";
 /*
   «Обо мне» по макету из Claude Design.
   Фото колоннады раскрывается шторкой снизу вверх (clip-path) с лёгким отъездом масштаба,
-  справа принципы работы карточками и суды, где веду дела, чипами.
+  справа принципы работы карточками и суды, где ведём дела, чипами.
 */
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -96,10 +96,10 @@ export function About() {
             preset="rise"
             className="mt-5 text-[clamp(2rem,3.8vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink"
           >
-            Ваше дело веду я лично
+            Я и моя команда вам поможем
           </TextEffect>
           <TextEffect delay={0.35} stagger={0.03} className="mt-6 max-w-[56ch] text-[18px] leading-relaxed text-ink-2">
-            Работаю в арбитражных судах и судах общей юрисдикции уже 28 лет, специализируюсь на банкротстве и корпоративных спорах. Ваше дело веду я, от первого разговора до решения суда. Мне помогает небольшая команда: помощники отвозят документы в суд, собирают справки и держат вас в курсе, чтобы дело двигалось быстрее. А стратегию, позицию в суде и каждое решение по делу я беру на себя.
+            Работаю в арбитражных судах и судах общей юрисдикции уже 28 лет, специализируюсь на банкротстве и корпоративных спорах. Со мной работает команда юристов, которых я подбирала и обучала сама. Мы вместе ведём ваше дело от первого разговора до решения суда: каждый знает свою часть, а я выстраиваю стратегию и слежу, чтобы всё шло к нужному результату.
           </TextEffect>
 
           <div className="mt-10 grid gap-3 sm:grid-cols-2">
@@ -120,7 +120,7 @@ export function About() {
           </div>
 
           <div ref={chipsBox} className="mt-9">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Где веду дела</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Где ведём дела</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {courts.map((c, i) => {
                 const Icon = icons[c.icon];
