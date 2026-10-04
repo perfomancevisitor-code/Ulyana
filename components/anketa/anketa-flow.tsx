@@ -5,9 +5,10 @@ import { ArrowLeft, ArrowRight, CheckCircle } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OriginButton } from "@/components/ui/origin-button";
 import { PromptInput } from "@/components/ui/ai-chat-input";
+import { PhoneInput } from "./phone-input";
 import { maskPhone, steps, type Answers } from "@/lib/anketa";
 
-/** Шаг «контакт» с номером телефона (WhatsApp или звонок): в поле всегда стоит «+7 ». */
+/** Шаг «контакт» с номером телефона (WhatsApp или звонок): отдельное поле, «+7» стоит само. */
 const isPhoneStep = (stepIndex: number, a: Answers) =>
   steps[stepIndex]?.id === "contact" && a.channel !== "Telegram" && !!a.channel;
 
@@ -117,7 +118,7 @@ export function AnketaFlow() {
   const step = steps[index];
 
   const focusInput = useCallback(() => {
-    inputRef.current?.querySelector("textarea")?.focus();
+    inputRef.current?.querySelector<HTMLElement>("textarea, input")?.focus();
   }, []);
 
   // После смены вопроса возвращаем фокус в поле, чтобы можно было сразу печатать.
@@ -143,7 +144,7 @@ export function AnketaFlow() {
       setError(problem);
       setShake((n) => n + 1);
       // PromptInput очищает поле после отправки, возвращаем введённое.
-      window.setTimeout(() => setValue(text), 0);
+      window.setTimeout(() => setValue(isPhoneStep(index, answers) ? maskPhone(text) : text), 0);
       return;
     }
 
@@ -151,8 +152,7 @@ export function AnketaFlow() {
     setError(null);
     const nextAnswers = { ...answers, [step.id]: step.format ? step.format(text, answers) : text };
     setAnswers(nextAnswers);
-    // Если дальше шаг с телефоном, сразу ставим в поле «+7 »
-    setValue(isPhoneStep(index + 1, nextAnswers) ? "+7 " : "");
+    setValue("");
     setDir(1);
     if (index + 1 < steps.length) setIndex(index + 1);
     else setPhase("review");
@@ -287,26 +287,40 @@ export function AnketaFlow() {
                 transition={{ duration: 0.45 }}
                 className="w-full"
               >
-                <PromptInput
-                  ref={inputRef}
-                  className="mx-auto"
-                  centered
-                  value={value}
-                  onChange={(v) => {
-                    setValue(isPhoneStep(index, answers) ? maskPhone(v) : v);
-                    if (error) setError(null);
-                  }}
-                  placeholder={step.placeholder(answers)}
-                  onSubmit={(v) => submit(v)}
-                  showModelSelector={false}
-                  showEffort={false}
-                  allowAttachments={false}
-                  speechLang="ru-RU"
-                  simulateVoiceFallback={false}
-                  collapsedWidth={520}
-                  expandedWidth={640}
-                  hint="Enter, чтобы отправить"
-                />
+                {isPhoneStep(index, answers) ? (
+                  <PhoneInput
+                    ref={inputRef}
+                    className="mx-auto"
+                    value={value}
+                    onChange={(v) => {
+                      setValue(v);
+                      if (error) setError(null);
+                    }}
+                    // В анкету уходит полный номер: «+7» стоит в поле само
+                    onSubmit={(v) => submit(v ? `+7 ${v}` : "")}
+                  />
+                ) : (
+                  <PromptInput
+                    ref={inputRef}
+                    className="mx-auto"
+                    centered
+                    value={value}
+                    onChange={(v) => {
+                      setValue(v);
+                      if (error) setError(null);
+                    }}
+                    placeholder={step.placeholder(answers)}
+                    onSubmit={(v) => submit(v)}
+                    showModelSelector={false}
+                    showEffort={false}
+                    allowAttachments={false}
+                    speechLang="ru-RU"
+                    simulateVoiceFallback={false}
+                    collapsedWidth={520}
+                    expandedWidth={640}
+                    hint="Enter, чтобы отправить"
+                  />
+                )}
               </motion.div>
 
               {/* Ошибка и варианты ответа */}
