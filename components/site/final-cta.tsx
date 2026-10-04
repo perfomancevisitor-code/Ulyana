@@ -30,7 +30,7 @@ export function FinalCta() {
             Расскажите о своей ситуации
           </h2>
           <p className="relative mx-auto mt-5 max-w-[52ch] text-[17px] leading-relaxed text-white/85 md:text-[18px]">
-            Ответьте на несколько вопросов, и мы свяжемся с вами в течение рабочего дня.
+            Ответьте на несколько вопросов, и я свяжусь с вами в течение рабочего дня.
           </p>
           <div className="relative mt-10 flex justify-center">
             <OriginButton

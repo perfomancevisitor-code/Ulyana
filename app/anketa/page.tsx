@@ -3,7 +3,7 @@ import { AnketaFlow } from "@/components/anketa/anketa-flow";
 
 export const metadata: Metadata = {
   title: "Анкета. Ульяна, юрист по банкротству и арбитражу",
-  description: "Ответьте на несколько вопросов, и мы свяжемся с вами в течение рабочего дня.",
+  description: "Ответьте на несколько вопросов, и я свяжусь с вами в течение рабочего дня.",
 };
 
 export default function AnketaPage() {

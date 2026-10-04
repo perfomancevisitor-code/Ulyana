@@ -362,7 +362,7 @@ export function AnketaFlow() {
                 Готово, {answers.name}
               </h1>
               <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed text-ink-2">
-                Анкета отправлена. В ближайшее время с вами свяжутся в Telegram, ждите сообщение от {answers.telegram}.
+                Анкета у меня. В течение рабочего дня я или моя помощница напишем вам в Telegram на {answers.telegram}.
               </p>
               <OriginButton href="/" variant="dark" className="mt-9">
                 Вернуться на сайт
