@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ulyana · Сайт юриста и приём заявок
 
-## Getting Started
+Клиент описывает ситуацию в короткой анкете и выбирает удобный способ связи. Юрист получает в Telegram карточку обращения с контактами, суммой требований и сроками. Там же можно взять заявку в работу и отметить её как закрытую.
 
-First, run the development server:
+[Анкета](#анкета) · [Как устроен проект](#как-устроен-проект) · [Технологии](#технологии) · [Локальный запуск](#локальный-запуск)
+
+![Главная страница с навигацией по услугам и кнопкой заполнения анкеты](docs/screenshots/home.jpg)
+
+> Проект для портфолио. Отзывы, показатели практики и контактные данные на сайте демонстрационные. Для тестирования используйте вымышленные данные.
+
+## Анкета
+
+Семь вопросов помогают собрать информацию для первой консультации. Подсказки зависят от темы обращения. Например, при арбитражном споре анкета уточняет, кто вторая сторона и какого результата хочет добиться клиент.
+
+| Выбор темы | Проверка перед отправкой |
+| :---: | :---: |
+| [![Второй шаг анкеты с выбором темы обращения](docs/screenshots/topic.jpg)](docs/screenshots/topic.jpg) | [![Итоговая карточка с вымышленными ответами](docs/screenshots/review.jpg)](docs/screenshots/review.jpg) |
+
+- **На сайте** можно изучить услуги, посмотреть этапы работы и найти ответ в FAQ по одной из четырёх тем.
+- **В анкете** можно выбрать готовый ответ, написать свой или воспользоваться голосовым вводом, если браузер поддерживает распознавание речи. Во время заполнения можно вернуться к предыдущему вопросу.
+- **Для обратной связи** клиент оставляет имя пользователя Telegram или номер телефона с кодом `+7` для WhatsApp или звонка. Анкета проверяет формат контакта и показывает сводку перед отправкой.
+
+## Как устроен проект
+
+1. [Интерфейс анкеты](components/anketa/anketa-flow.tsx) собирает ответы и отправляет их в `POST /api/lead`.
+2. [Серверный обработчик](app/api/lead/route.ts) проверяет имя, канал связи и контакт, сохраняет заявку в [SQLite](lib/db.ts) и возвращает её номер.
+3. После ответа клиенту [бот](lib/telegram/bot.ts) отправляет уведомления администраторам. Если Telegram временно недоступен, [фоновый процесс](lib/telegram/poller.ts) каждые 10 секунд проверяет, какие новые заявки ещё нужно доставить.
+
+### Работа с заявками в Telegram
+
+| Команда | Что можно сделать |
+| --- | --- |
+| `/start` | Открыть меню, настроить уведомления. Владелец также может приглашать администраторов по одноразовой ссылке. |
+| `/leads` | Отфильтровать обращения, открыть карточку и изменить статус на «Новая», «В работе», «Закрыта» или «Спам». |
+| `/stats` | Посмотреть число обращений за сутки и неделю, распределение по статусам и популярные темы. |
+
+## Технологии
+
+| Часть проекта | Инструменты |
+| --- | --- |
+| Интерфейс | TypeScript, React 19, Next.js 16 App Router, Tailwind CSS 4 |
+| Анимации и графика | Motion for React, Paper Shaders, Phosphor Icons |
+| Голосовой ввод | Web Speech API, Web Audio API |
+| Сервер и данные | Node.js, Next.js Route Handlers, SQLite через `node:sqlite`, SQL |
+| Уведомления | Telegram Bot API, Fetch API, long polling |
+
+## Локальный запуск
+
+Для запуска подойдут Node.js 24 и npm. Сайт и сохранение заявок работают без токена Telegram.
 
 ```bash
+git clone https://github.com/perfomancevisitor-code/Ulyana.git
+cd Ulyana
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте [главную страницу](http://localhost:3000) или [анкету](http://localhost:3000/anketa). После отправки тестовой заявки проверьте её в другом терминале из папки проекта.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run leads
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Команда выводит последние 50 заявок. По умолчанию база хранится в `data/ulyana.db`.
 
-## Learn More
+### Подключение Telegram
 
-To learn more about Next.js, take a look at the following resources:
+1. Создайте отдельного бота через [BotFather](https://t.me/BotFather).
+2. Скопируйте [`.env.example`](.env.example) в `.env.local`, заполните `TELEGRAM_BOT_TOKEN` и перезапустите сервер.
+3. Сразу откройте личный чат с ботом и отправьте `/start` со своего аккаунта. **При пустой таблице администраторов первый пользователь, отправивший обычный `/start`, становится владельцем.** До этого момента не распространяйте ссылку на бота.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Для работы бота нужен постоянно запущенный процесс Node.js и постоянное хранилище для SQLite. Используйте один экземпляр бота на токен. Не публикуйте токен, файл `.env.local` и базу заявок.
